@@ -1,0 +1,630 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[czech,shorthands=off]{babel}
+\usepackage{lmodern}
+\usepackage[margin=2.0cm]{geometry}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{babel,arrows.meta,shapes.multipart,fit,backgrounds}
+\usepackage{hyperref}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue!60!black,
+    urlcolor=blue!60!black
+}
+
+\tikzset{
+    umlclass/.style={
+        rectangle split,
+        rectangle split parts=3,
+        draw=black!80,
+        thick,
+        fill=blue!4,
+        text width=5.1cm,
+        font=\scriptsize\ttfamily,
+        align=left,
+        inner sep=5pt,
+        anchor=north
+    },
+    umlinterface/.style={
+        rectangle split,
+        rectangle split parts=2,
+        draw=teal!70!black,
+        thick,
+        fill=teal!6,
+        text width=5.1cm,
+        font=\scriptsize\ttfamily,
+        align=left,
+        inner sep=5pt,
+        anchor=north
+    },
+    umlservice/.style={
+        rectangle split,
+        rectangle split parts=2,
+        draw=orange!70!black,
+        thick,
+        fill=orange!6,
+        text width=5.1cm,
+        font=\scriptsize\ttfamily,
+        align=left,
+        inner sep=5pt,
+        anchor=north
+    },
+    umldal/.style={
+        rectangle split,
+        rectangle split parts=2,
+        draw=purple!70!black,
+        thick,
+        fill=purple!5,
+        text width=5.1cm,
+        font=\scriptsize\ttfamily,
+        align=left,
+        inner sep=5pt,
+        anchor=north
+    },
+    inherit/.style={-{Triangle[open, length=7pt, width=6pt]}, thick},
+    realize/.style={dashed, -{Triangle[open, length=7pt, width=6pt]}, thick},
+    assoc/.style={-{Stealth[length=6pt]}, thick},
+    aggr/.style={{Diamond[open, length=8pt]}-{Stealth[length=5pt]}, thick},
+    comp/.style={{Diamond[length=8pt]}-{Stealth[length=5pt]}, thick},
+    dep/.style={dashed, -{Stealth[length=6pt]}, thick}
+}
+
+\begin{document}
+
+\begin{titlepage}
+    \centering
+    \vspace*{\fill}
+    {\LARGE \bfseries Artefakt 5: Návrh doménového modelu \par}
+    \vspace{0.6cm}
+    {\large Informační systém pro evidenci sdílených kol (BikeShare) \par}
+    \vspace{1.2cm}
+    {\normalsize Vývoj informačních systémů (VIS) \par}
+    \vspace*{\fill}
+\end{titlepage}
+
+\section{Úvod a architektonické zásady}
+Tento dokument navazuje na Vizi (Artefakt~1), Funkční specifikaci (Artefakt~2) a Technickou specifikaci (Artefakt~3). Zachycuje detailní statický návrh tříd Business vrstvy (\texttt{BikeShare.Domain}) a samostatný návrh Datové vrstvy (\texttt{BikeShare.Data}), popis úlohy každé třídy, sekvenční diagramy klíčových případů užití a přehled použitých návrhových vzorů.
+
+Systém dodržuje \textbf{třívrstvou architekturu} s principem \textbf{Dependency Inversion}:
+\begin{itemize}
+    \item \textbf{Prezentační vrstva (PL/UI):} Webová aplikace (\texttt{BikeShare.Web}) a desktopová aplikace pro dispečera (\texttt{BikeShare.WinForms}) komunikují výhradně přes aplikační služby (Service Layer) a přenášejí lehké DTO objekty.
+    \item \textbf{Business vrstva (BL – \texttt{BikeShare.Domain}):} Obsahuje bohatý doménový model (\emph{Rich Domain Model}), byznys pravidla, RBAC autorizaci, cenové strategie a \textbf{rozhraní} směrem k datové vrstvě. Neobsahuje žádné SQL ani vazby na konkrétní úložiště.
+    \item \textbf{Datová vrstva (DAL – \texttt{BikeShare.Data}):} Implementuje rozhraní definovaná v BL. Zajišťuje perzistenci do relační databáze SQLite (ADO.NET, parametrizované SQL) a do XML katalogu (\texttt{katalog.xml}).
+\end{itemize}
+
+\section{Statický diagram tříd Business vrstvy (BL)}
+Diagram na obrázku~\ref{fig:bl-class} rozšiřuje konceptuální model z Artefaktu~3 o implementační datové typy, privátní atributy (\texttt{-}), veřejné byznys operace (\texttt{+}) a hranice vrstev: směrem nahoru aplikační služby pro UI, směrem dolů rozhraní pro perzistenci a externí brány. Standardní gettery a settery jsou dle UML konvence vynechány.
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}
+
+% --- ŘÁDEK 1: HORNÍ HRANICE (SERVICE LAYER) ---
+\node[umlservice] (authSvc) at (0, 0) {\textbf{<<service>> AuthService}
+\nodepart{second}
++ Prihlasit(email, heslo): UserContext?
+};
+
+\node[umlservice] (vypSvc) at (6.8, 0) {\textbf{<<service>> VypujckaService}
+\nodepart{second}
++ ZiskejPrehledStanovist(): List<DTO>\\
++ VytvoritVypujcku(u, stId): Result\\
++ UkoncitVypujcku(u, vId, stId): Result\\
++ NahlasitDefekt(u, vId, typ): Ukol\\
++ UhraditDluhAOdblokovat(u): Money
+};
+
+\node[umlservice] (servSvc) at (13.6, 0) {\textbf{<<service>> ServisService}
+\nodepart{second}
++ ZiskejPorouchanaKola(u): List<Kolo>\\
++ ZiskejTechnikySVytizenim(u): List<DTO>\\
++ VytvoritAPriraditUkol(...): Ukol
+};
+
+\node[umlservice] (slevaSvc) at (20.4, 0) {\textbf{<<service>> SlevaService}
+\nodepart{second}
++ ZiskejAktivniCenik(): Cenik\\
++ ZiskejVsechnyAkce(): List<Akce>\\
++ VytvoritSlevovouAkci(...): Akce
+};
+
+% --- ŘÁDEK 2: BASE ENTITY, VALUE OBJECT, PRICING ---
+\node[umlclass] (base) at (0, -4.4) {\textbf{\textit{BaseEntity}}
+\nodepart{second}
+- id: int\\
+- createdAt: DateTime\\
+- updatedAt: DateTime
+\nodepart{third}
++ SetId(id: int): void\\
++ MarkUpdated(): void
+};
+
+\node[umlclass] (money) at (6.8, -4.4) {\textbf{<<value object>> Money}
+\nodepart{second}
+- amount: decimal\\
+- currency: string
+\nodepart{third}
++ Add(other: Money): Money\\
++ Multiply(factor: decimal): Money\\
++ ApplyPercentageDiscount(\%): Money
+};
+
+\node[umlinterface] (pricing) at (13.6, -4.4) {\textbf{<<interface>> IPricingStrategy}
+\nodepart{second}
++ Calculate(min, rate, disc): Money
+};
+
+\node[umlinterface] (disc) at (20.4, -4.4) {\textbf{<<interface>> IDiscountPolicy}
+\nodepart{second}
++ Apply(basePrice: Money): Money\\
+\textit{(NoDiscountPolicy, PercentageDiscount)}
+};
+
+% --- ŘÁDEK 3: HLAVNÍ DOMÉNOVÉ ENTITY ---
+\node[umlclass] (zakaznik) at (0, -9.2) {\textbf{Zakaznik}
+\nodepart{second}
+- jmeno: string\\
+- email: string\\
+- passwordHash: string\\
+- passwordSalt: string\\
+- jeZablokovan: bool
+\nodepart{third}
++ Zablokovat(): void\\
++ Odblokovat(): void\\
++ ZiskejPlatnouKartu(): Metoda?
+};
+
+\node[umlclass] (vypujcka) at (6.8, -9.2) {\textbf{Vypujcka}
+\nodepart{second}
+- casStart: DateTime\\
+- casKonec: DateTime?\\
+- cena: Money\\
+- stav: StavVypujcky\\
+- cenikId: int\\
+- slevovaAkceId: int?
+\nodepart{third}
++ VypocitejDelkuVMinutach(k): int\\
++ UkoncitUspesne(...): void\\
++ UkoncitJakoNeuhrazenou(...): void\\
++ UhraditDluh(): void
+};
+
+\node[umlclass] (kolo) at (13.6, -9.2) {\textbf{Kolo}
+\nodepart{second}
+- kodKola: string\\
+- macAdresaZamku: string\\
+- stav: StavKola\\
+- stanovisteId: int?
+\nodepart{third}
++ Vypujcit(): void\\
++ VratitNaStanoviste(stId): void\\
++ OznacitJakoPorouchane(): void\\
++ AktivovatPoOprave(stId): void
+};
+
+\node[umlclass] (stanoviste) at (20.4, -9.2) {\textbf{Stanoviste}
+\nodepart{second}
+- nazev: string\\
+- kapacita: int\\
+- adresa: string\\
+- lat: double\\
+- lon: double
+\nodepart{third}
++ VypocitejVzdalenostKm(jine): double
+};
+
+% --- ŘÁDEK 4: DALŠÍ DOMÉNOVÉ ENTITY ---
+\node[umlclass] (metoda) at (0, -15.2) {\textbf{PlatebniMetoda}
+\nodepart{second}
+- zakaznikId: int\\
+- typ: string\\
+- tokenBrany: string\\
+- posledniCislice: string\\
+- jePlatna: bool
+\nodepart{third}
++ Popis: string
+};
+
+\node[umlclass] (platba) at (6.8, -15.2) {\textbf{Platba}
+\nodepart{second}
+- vypujckaId: int\\
+- platebniMetodaId: int\\
+- castka: Money\\
+- cas: DateTime\\
+- vysledek: VysledekPlatby\\
+- referenceBrany: string
+\nodepart{third}
+\textit{(záznam platební transakce)}
+};
+
+\node[umlclass] (ukol) at (13.6, -15.2) {\textbf{ServisniUkol}
+\nodepart{second}
+- koloId: int\\
+- technikId: int?\\
+- typZavady: string\\
+- priorita: PrioritaUkolu\\
+- stav: StavUkolu
+\nodepart{third}
++ PriraditTechnikovi(tId, p): void\\
++ Dokoncit(): void
+};
+
+\node[umlclass] (zam) at (20.4, -15.2) {\textbf{Zamestnanec}
+\nodepart{second}
+- jmeno: string\\
+- email: string\\
+- passwordHash: string\\
+- passwordSalt: string\\
+- role: RoleUzivatele
+\nodepart{third}
+\textit{(Dispečer, Technik, Management)}
+};
+
+% --- ŘÁDEK 5: XML KATALOG & OBSERVER ---
+\node[umlclass] (cenik) at (3.4, -20.2) {\textbf{Cenik (XML)}
+\nodepart{second}
+- id: int\\
+- nazev: string\\
+- cenaZaMinutu: Money\\
+- platnostOd: DateTime\\
+- platnostDo: DateTime
+\nodepart{third}
++ JePlatny(cas: DateTime): bool
+};
+
+\node[umlclass] (sleva) at (10.2, -20.2) {\textbf{SlevovaAkce (XML)}
+\nodepart{second}
+- id: int\\
+- nazev: string\\
+- slevaProcent: decimal\\
+- platnostOd: DateTime\\
+- platnostDo: DateTime\\
+- stanovisteIds: List<int>
+\nodepart{third}
++ Validate(): void\\
++ PlatiPro(stId, cas): bool
+};
+
+\node[umlinterface] (obs) at (17.0, -20.2) {\textbf{<<interface>> IBikeDefectObserver}
+\nodepart{second}
++ OnDefectReported(ev): void
+};
+
+% --- ŘÁDEK 6: DOLNÍ HRANICE (DAL INTERFACES) ---
+\node[umlinterface] (iuow) at (0, -25.8) {\textbf{<<interface>> IUnitOfWork}
+\nodepart{second}
++ Repozitáře (Zakaznici, Kola, ...)\\
++ BeginTransaction() / Commit()\\
++ Rollback()
+};
+
+\node[umlinterface] (ixml) at (6.8, -25.8) {\textbf{<<interface>> IXmlCatalogRepository}
+\nodepart{second}
++ GetActiveCenik(cas): Cenik\\
++ FindActiveDiscount(st, cas): Akce?\\
++ AddSlevovaAkce(akce): void
+};
+
+\node[umlinterface] (igw) at (13.6, -25.8) {\textbf{<<interface>> IPlatebniBranaGateway}
+\nodepart{second}
++ OveritKartu(token): bool\\
++ StrhnoutCastku(tok, cena, fail)
+};
+
+\node[umlinterface] (izamek) at (20.4, -25.8) {\textbf{<<interface>> IZamekGateway}
+\nodepart{second}
++ OdemknoutKolo(mac): bool\\
++ OveritUzamceni(mac): bool
+};
+
+% --- VAZBY (ČISTÉ ORTOGONÁLNÍ CESTY V MEZERÁCH) ---
+% Dědičnost na BaseEntity přes sběrnici na y = -8.4
+\draw[thick] (zakaznik.north) -- (0, -8.4);
+\draw[thick] (vypujcka.north) -- (6.8, -8.4);
+\draw[thick] (kolo.north) -- (13.6, -8.4);
+\draw[thick] (stanoviste.north) -- (20.4, -8.4);
+\draw[thick] (0, -8.4) -- (20.4, -8.4);
+\draw[inherit] (0, -8.4) -- (base.south);
+
+% Asociace, agregace, kompozice
+\draw[comp] (zakaznik.south) -- node[right, font=\scriptsize]{1..*} (metoda.north);
+\draw[assoc] (zakaznik.east) -- node[above, font=\scriptsize]{1 \quad 0..*} (vypujcka.west);
+\draw[assoc] (vypujcka.east) -- node[above, font=\scriptsize]{0..* \quad 1} (kolo.west);
+\draw[aggr] (stanoviste.west) -- node[above, font=\scriptsize]{0..1 \quad 0..*} (kolo.east);
+\draw[comp] (vypujcka.south) -- node[right, font=\scriptsize]{0..*} (platba.north);
+\draw[assoc] (metoda.east) -- node[above, font=\scriptsize]{1 \quad 0..*} (platba.west);
+\draw[assoc] (kolo.south) -- node[right, font=\scriptsize]{0..*} (ukol.north);
+\draw[assoc] (ukol.east) -- node[above, font=\scriptsize]{0..* \quad 0..1} (zam.west);
+\draw[dep] (pricing.east) -- (disc.west);
+\draw[dep] (vypSvc.south) -- (6.8, -3.7) -- (13.6, -3.7) -- (pricing.north);
+
+% Rámečky hranic vrstev s jasným odstupem pro popisky
+\begin{pgfonlayer}{background}
+    \node[draw=orange!70, dashed, thick, rounded corners, inner xsep=14pt, inner ysep=14pt, fit=(authSvc)(vypSvc)(servSvc)(slevaSvc)] (svcBox) {};
+    \node[font=\small\bfseries, text=orange!70!black, anchor=south west, yshift=4pt] at (svcBox.north west) {Hranice směrem k UI (Service Layer)};
+
+    \node[draw=teal!70, dashed, thick, rounded corners, inner xsep=14pt, inner ysep=14pt, fit=(iuow)(ixml)(igw)(izamek)] (dalBox) {};
+    \node[font=\small\bfseries, text=teal!70!black, anchor=north west, yshift=-4pt] at (dalBox.south west) {Hranice směrem k DAL (Dependency Inversion Interfaces)};
+\end{pgfonlayer}
+
+\end{tikzpicture}
+}
+\caption{Detailní statický diagram tříd Business vrstvy (\texttt{BikeShare.Domain})}
+\label{fig:bl-class}
+\end{figure}
+
+\section{Samostatný diagram tříd Datové vrstvy (DAL)}
+Datová vrstva (\texttt{BikeShare.Data}) je navržena samostatně (obrázek~\ref{fig:dal-class}). Realizuje přístup ke dvěma fyzickým úložištím (\textbf{SQLite} přes ADO.NET a \textbf{XML soubor} \texttt{katalog.xml}), implementuje vzory \emph{Unit of Work}, \emph{Identity Map}, \emph{Data Mapper + Repository}, \emph{Service Stub} pro externí brány a \emph{Singleton} pro technický logger.
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}
+
+% Řádek 1: Rozhraní z BL
+\node[umlinterface] (iuow) at (0, 0) {\textbf{<<interface>> IUnitOfWork}
+\nodepart{second}
++ BeginTransaction() / Commit()\\
++ Rollback()
+};
+\node[umlinterface] (ixml) at (6.6, 0) {\textbf{<<interface>> IXmlCatalogRepository}
+\nodepart{second}
++ GetActiveCenik() / GetSlevoveAkce()\\
++ AddSlevovaAkce(akce)
+};
+\node[umlinterface] (igw) at (13.2, 0) {\textbf{<<interface>> Brány (Gateways)}
+\nodepart{second}
+IPlatebniBranaGateway\\
+IZamekGateway
+};
+\node[umlinterface] (iobs) at (19.8, 0) {\textbf{<<interface>> IBikeDefectObserver}
+\nodepart{second}
++ OnDefectReported(ev): void
+};
+
+% Řádek 2: Implementace v DAL
+\node[umldal] (uow) at (0, -3.4) {\textbf{SqliteUnitOfWork}
+\nodepart{second}
+- connection: SqliteConnection\\
+- transaction: SqliteTransaction?\\
+- identityMap: IdentityMap\\
++ Commit() / Rollback() / Dispose()
+};
+
+\node[umldal] (xmlrepo) at (6.6, -3.4) {\textbf{XmlCatalogRepository}
+\nodepart{second}
+- xmlPath: string (katalog.xml)\\
+- mutex: Mutex\\
++ GetCeniky() / GetSlevoveAkce()\\
++ AddSlevovaAkce(akce)
+};
+
+\node[umldal] (stub) at (13.2, -3.4) {\textbf{Externí brány (Service Stubs)}
+\nodepart{second}
+SimulovanaPlatebniBranaStub\\
++ OveritKartu() / StrhnoutCastku()\\
+SimulovanyZamekGateway\\
++ OdemknoutKolo() / OveritUzamceni()
+};
+
+\node[umldal] (obs) at (19.8, -3.4) {\textbf{DispatchDefectObserver}
+\nodepart{second}
+- logger: IAppLogger\\
++ OnDefectReported(ev): void
+};
+
+% Řádek 3: Podpůrné třídy DAL
+\node[umldal] (idmap) at (0, -7.8) {\textbf{IdentityMap}
+\nodepart{second}
+- cache: Dictionary<(Type,int),obj>\\
++ Get<T>(id: int): T?\\
++ Add<T>(id: int, entity: T): void
+};
+
+\node[umldal] (repos) at (6.6, -7.8) {\textbf{Sqlite*Repository (Mappers)}
+\nodepart{second}
+SqliteZakaznikRepository (+ LazyLoad)\\
+SqliteStanovisteRepository (+ LazyLoad)\\
+SqliteKolo / Vypujcka (+ LazyLoad)\\
+SqlitePlatba / ServisniUkol / AuditLog
+};
+
+\node[umldal] (dbinit) at (13.2, -7.8) {\textbf{DatabaseInitializer}
+\nodepart{second}
++ InitializeAndSeed(connStr): void\\
+\textit{(Mutex + WAL + PK/FK schéma + seed)}
+};
+
+\node[umldal] (logger) at (19.8, -7.8) {\textbf{<<singleton>> AppLogger}
+\nodepart{second}
+- instance: Lazy<AppLogger>\\
++ Instance: AppLogger\\
++ LogInfo() / LogError()
+};
+
+% Vazby
+\draw[realize] (uow.north) -- (iuow.south);
+\draw[realize] (xmlrepo.north) -- (ixml.south);
+\draw[realize] (stub.north) -- (igw.south);
+\draw[realize] (obs.north) -- (iobs.south);
+
+\draw[comp] (uow.south) -- (idmap.north);
+\draw[comp] (uow.south) -- (0, -6.9) -- (6.6, -6.9) -- (repos.north);
+\draw[dep] (repos.west) -- (idmap.east);
+\draw[dep] (obs.south) -- (logger.north);
+
+\end{tikzpicture}
+}
+\caption{Diagram tříd Datové a infrastrukturní vrstvy (\texttt{BikeShare.Data})}
+\label{fig:dal-class}
+\end{figure}
+
+\section{Popis odpovědnosti jednotlivých tříd}
+Každá třída v systému má jasně vymezenou roli v rámci své vrstvy:
+
+\begin{longtable}{>{\ttfamily\bfseries\footnotesize}p{5.2cm} p{2.3cm} p{8.0cm}}
+\toprule
+\textrm{\textbf{Třída / Rozhraní}} & \textbf{Vrstva} & \textbf{Úkol a odpovědnost} \\
+\midrule
+\endhead
+BaseEntity & BL (Common) & Společný abstraktní předek doménových entit (\emph{Layer Supertype}) – nese \texttt{Id}, \texttt{CreatedAt}, \texttt{UpdatedAt} a metodu \texttt{MarkUpdated()}. \\
+Money & BL (Common) & Neměnný \emph{Value Object} pro bezpečnou práci s peněžní částkou (\texttt{decimal}) a měnou; brání záporným cenám a míchání měn. \\
+Zakaznik & BL (Entita) & Reprezentuje zákazníka, jeho přihlašovací hash/sůl, blokaci účtu při dluhu a \emph{Lazy Load} seznam platebních metod. \\
+PlatebniMetoda & BL (Entita) & Uložená platební karta zákazníka (ukládá pouze token platební brány a poslední 4 číslice). \\
+Stanoviste & BL (Entita) & Parkovací stanice s kapacitou a GPS souřadnicemi; obsahuje metodu pro výpočet vzdálenosti k jiným stanicím (alternativa UC~05). \\
+Kolo & BL (Entita) & Fyzické kolo s MAC adresou zámku; řídí platné přechody stavu (\texttt{Dostupne}, \texttt{Vypujcene}, \texttt{MimoProvoz}). \\
+Vypujcka & BL (Entita) & Reprezentuje jízdu, výpočet délky v minutách, přechod do stavu \texttt{Dokonceno}/\texttt{Neuhrazeno}, úhradu dluhu a \emph{Lazy Load} vazeb na kolo a zákazníka. \\
+Platba & BL (Entita) & Záznam o výsledku pokusu o stržení částky na platební bráně (schváleno / zamítnuto + reference). \\
+ServisniUkol & BL (Entita) & Eviduje poruchu kola, prioritu, stav a přiřazení servisnímu technikovi (UC~07 a UC~15). \\
+Zamestnanec & BL (Entita) & Interní uživatel systému (Dispečer, Technik, Management) s rolí pro RBAC autorizaci. \\
+Cenik, SlevovaAkce & BL (XML) & Katalogové entity ukládané do XML; \texttt{SlevovaAkce} validuje platnost časového rozsahu (\texttt{PlatnostDo > PlatnostOd}) a rozsah slevy. \\
+AuditLog & BL (Entita) & Neměnný záznam kritických operací (kdo, kdy, jakou roli použil a co změnil). \\
+IDiscountPolicy, NoDiscountPolicy & BL (Pricing) & Vzor \emph{Special Case} – eliminuje kontroly na \texttt{null} při výpočtu ceny výpůjčky bez aktivní slevy. \\
+IPricingStrategy, StandardPricingStrategy & BL (Pricing) & Vzor \emph{Strategy} – zapouzdřuje algoritmus výpočtu ceny výpůjčky pomocí objektu \texttt{Money} a slevové politiky. \\
+PasswordHasher & BL (Security) & Generuje kryptografickou sůl a ověřuje hash hesla (výuková ukázka SHA-1 + salt dle Cvičení~10). \\
+AuthService & BL (Service) & Ověřuje identitu zákazníků i zaměstnanců a vytváří \texttt{UserContext} s přidělenou rolí. \\
+VypujckaService & BL (Service) & Realizuje UC~05 (výpůjčka + doporučení alternativní stanice), UC~06 (ukončení, cena, platba, odblokování) a UC~07 (defekt + Observer). \\
+ServisService & BL (Service) & Realizuje UC~15 pro roli Dispečer včetně kontroly byznys pravidla maximálně 5 aktivních úkolů na technika. \\
+SlevaService & BL (Service) & Realizuje UC~21 pro roli Management (validace a zápis promo akce do XML + auditní záznam). \\
+SqliteUnitOfWork & DAL (SQLite) & Řídí SQLite spojení, databázové transakce (\texttt{Commit}/\texttt{Rollback}) a sdílenou \texttt{IdentityMap}. \\
+IdentityMap & DAL (SQLite) & Uchovává načtené entity podle klíče \texttt{(Typ, Id)} v rámci jedné \texttt{UnitOfWork}. \\
+Sqlite*Repository & DAL (SQLite) & \emph{Data Mapper + Repository} třídy používající výhradně parametrizované SQL dotazy (ochrana proti SQL Injection). \\
+XmlCatalogRepository & DAL (XML) & Čte a atomicky zapisuje ceníky a slevové akce do souboru \texttt{data/katalog.xml}. \\
+SimulovanaPlatebniBranaStub, SimulovanyZamekGateway & DAL (Gateway) & \emph{Service Stub} implementace rozhraní \texttt{IPlatebniBranaGateway} a \texttt{IZamekGateway} (včetně simulace zamítnutí platby). \\
+DispatchDefectObserver & DAL (Observer) & Reaguje na událost \texttt{BikeDefectEvent} po úspěšném uložení závady v UC~07 a zaznamenává upozornění pro dispečink. \\
+AppLogger & DAL (Singleton) & Centrální bezpečný technický logger; odděluje interní výjimky od uživatelských hlášek v UI. \\
+\bottomrule
+\end{longtable}
+
+\section{Sekvenční diagramy klíčových případů užití}
+
+\subsection{Sekvenční diagram pro UC 05 – Vytvoření výpůjčky kola}
+Diagram na obrázku~\ref{fig:seq-uc05} zachycuje spolupráci vrstev při zahájení výpůjčky, včetně alternativní větve při nulovém počtu dostupných kol na stanici a atomického potvrzení změn přes \texttt{UnitOfWork}.
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[font=\scriptsize, >=Stealth]
+    \node[draw, fill=blue!8, minimum width=2.8cm, minimum height=0.8cm] (ui) at (0,0) {\textbf{:BikeShare.Web}};
+    \node[draw, fill=orange!10, minimum width=3.0cm, minimum height=0.8cm] (svc) at (4.6,0) {\textbf{:VypujckaService}};
+    \node[draw, fill=purple!8, minimum width=3.0cm, minimum height=0.8cm] (uow) at (9.6,0) {\textbf{:SqliteUnitOfWork}};
+    \node[draw, fill=teal!8, minimum width=3.2cm, minimum height=0.8cm] (gw) at (14.6,0) {\textbf{:PlatebniBrana / Zamek}};
+    \node[draw, fill=green!8, minimum width=2.6cm, minimum height=0.8cm] (xml) at (19.2,0) {\textbf{:XmlCatalog}};
+
+    \foreach \x in {0, 4.6, 9.6, 14.6, 19.2} {
+        \draw[dashed, gray] (\x,-0.4) -- (\x,-12.6);
+    }
+
+    \draw[->, thick] (0,-1.2) -- node[above, fill=white, inner sep=2pt]{VytvoritVypujcku(user, stId)} (4.6,-1.2);
+    \draw[->, thick] (4.6,-2.1) -- node[above, fill=white, inner sep=2pt]{GetFirstAvailableAtStation(stId)} (9.6,-2.1);
+    \draw[->, dashed, thick] (9.6,-2.9) -- node[above, fill=white, inner sep=2pt]{kolo / null} (4.6,-2.9);
+
+    % ALT box
+    \draw[thick, draw=black!75] (-1.2,-3.5) rectangle (20.8,-12.0);
+    \node[draw, fill=gray!15, anchor=north west, font=\scriptsize\bfseries] at (-1.2,-3.5) {alt [kolo == null]};
+
+    \draw[->, thick] (4.6,-4.6) -- node[above, fill=white, inner sep=2pt]{GetAll() stanic + vzdálenost $\le 2$ km} (9.6,-4.6);
+    \draw[->, dashed, thick] (4.6,-5.5) -- node[above, fill=white, inner sep=2pt]{Nedostatek kol + doporučená stanice} (0,-5.5);
+
+    \draw[dashed, thick] (-1.2,-6.1) -- (20.8,-6.1);
+    \node[anchor=north west, fill=white, font=\scriptsize\bfseries] at (-1.0,-6.2) {[kolo nalezeno]};
+
+    \draw[->, thick] (4.6,-7.2) -- node[above, fill=white, inner sep=2pt]{OveritKartu(token)} (14.6,-7.2);
+    \draw[->, dashed, thick] (14.6,-7.9) -- node[above, fill=white, inner sep=2pt]{true} (4.6,-7.9);
+
+    \draw[->, thick] (4.6,-8.7) -- node[above, fill=white, inner sep=2pt]{GetActiveCenik(now)} (19.2,-8.7);
+    \draw[->, dashed, thick] (19.2,-9.4) -- node[above, fill=white, inner sep=2pt]{cenik} (4.6,-9.4);
+
+    \draw[->, thick] (4.6,-10.2) -- node[above, fill=white, inner sep=2pt]{BeginTx(), Kolo.Vypujcit(), Add(vypujcka, audit)} (9.6,-10.2);
+    \draw[->, thick] (4.6,-10.9) -- node[above, fill=white, inner sep=2pt]{OdemknoutKolo(mac)} (14.6,-10.9);
+    \draw[->, thick] (4.6,-11.5) -- node[above, fill=white, inner sep=2pt]{Commit()} (9.6,-11.5);
+    \draw[->, dashed, thick] (4.6,-11.8) -- node[below, fill=white, inner sep=2pt]{Výpůjčka zahájena (kód kola)} (0,-11.8);
+\end{tikzpicture}
+}
+\caption{Sekvenční diagram pro UC 05 – Vytvoření výpůjčky kola}
+\label{fig:seq-uc05}
+\end{figure}
+
+\subsection{Sekvenční diagram pro UC 06 – Ukončení výpůjčky a platba}
+Diagram na obrázku~\ref{fig:seq-uc06} znázorňuje spolupráci XML katalogu (ceník a sleva), cenové strategie (\emph{Strategy} + \emph{Special Case}), platební brány a databázové transakce včetně alternativní větve zamítnuté platby.
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[font=\scriptsize, >=Stealth]
+    \node[draw, fill=blue!8, minimum width=2.8cm, minimum height=0.8cm] (ui) at (0,0) {\textbf{:BikeShare.Web}};
+    \node[draw, fill=orange!10, minimum width=3.0cm, minimum height=0.8cm] (svc) at (4.6,0) {\textbf{:VypujckaService}};
+    \node[draw, fill=green!8, minimum width=2.8cm, minimum height=0.8cm] (xml) at (9.4,0) {\textbf{:XmlCatalog}};
+    \node[draw, fill=yellow!15, minimum width=3.0cm, minimum height=0.8cm] (prc) at (14.2,0) {\textbf{:PricingStrategy}};
+    \node[draw, fill=purple!8, minimum width=3.2cm, minimum height=0.8cm] (uow) at (19.2,0) {\textbf{:Brana / UnitOfWork}};
+
+    \foreach \x in {0, 4.6, 9.4, 14.2, 19.2} {
+        \draw[dashed, gray] (\x,-0.4) -- (\x,-12.0);
+    }
+
+    \draw[->, thick] (0,-1.2) -- node[above, fill=white, inner sep=2pt]{UkoncitVypujcku(user, vId, stId)} (4.6,-1.2);
+    \draw[->, thick] (4.6,-2.0) -- node[above, fill=white, inner sep=2pt]{OveritUzamceni(mac)} (19.2,-2.0);
+    \draw[->, thick] (4.6,-2.8) -- node[above, fill=white, inner sep=2pt]{GetActiveCenik() + FindActiveDiscount()} (9.4,-2.8);
+    \draw[->, dashed, thick] (9.4,-3.5) -- node[above, fill=white, inner sep=2pt]{cenik, sleva (nebo NoDiscount)} (4.6,-3.5);
+
+    \draw[->, thick] (4.6,-4.3) -- node[above, fill=white, inner sep=2pt]{Calculate(minuty, sazba, discountPolicy)} (14.2,-4.3);
+    \draw[->, dashed, thick] (14.2,-5.0) -- node[above, fill=white, inner sep=2pt]{vyslednaCena : Money} (4.6,-5.0);
+
+    \draw[->, thick] (4.6,-5.8) -- node[above, fill=white, inner sep=2pt]{StrhnoutCastku(token, vyslednaCena)} (19.2,-5.8);
+    \draw[->, dashed, thick] (19.2,-6.5) -- node[above, fill=white, inner sep=2pt]{PaymentGatewayResult} (4.6,-6.5);
+
+    % ALT box
+    \draw[thick, draw=black!75] (-1.2,-7.0) rectangle (21.0,-11.7);
+    \node[draw, fill=gray!15, anchor=north west, font=\scriptsize\bfseries] at (-1.2,-7.0) {alt [platba schválena]};
+
+    \draw[->, thick] (4.6,-8.1) -- node[above, fill=white, inner sep=2pt]{BeginTx(), Kolo.Vratit(), Stav=Dokonceno, Add(Platba), Commit()} (19.2,-8.1);
+    \draw[->, dashed, thick] (4.6,-8.9) -- node[above, fill=white, inner sep=2pt]{Potvrzení o zaplacení a shrnutí jízdy} (0,-8.9);
+
+    \draw[dashed, thick] (-1.2,-9.4) -- (21.0,-9.4);
+    \node[anchor=north west, fill=white, font=\scriptsize\bfseries] at (-1.0,-9.5) {[platba zamítnuta]};
+
+    \draw[->, thick] (4.6,-10.5) -- node[above, fill=white, inner sep=2pt]{BeginTx(), Kolo.Vratit(), Stav=Neuhrazeno, Add(Platba), Zablokovat(), Commit()} (19.2,-10.5);
+    \draw[->, dashed, thick] (4.6,-11.3) -- node[above, fill=white, inner sep=2pt]{Hlášení o selhání platby a blokaci účtu} (0,-11.3);
+\end{tikzpicture}
+}
+\caption{Sekvenční diagram pro UC 06 – Ukončení výpůjčky a platba}
+\label{fig:seq-uc06}
+\end{figure}
+
+\section{Přehled použitých návrhových vzorů}
+Návrh a implementace cíleně využívají ověřenou sadu architektonických a GoF vzorů pokrývající látku cvičení bez zbytečné komplexity:
+
+\begin{table}[htbp]
+\centering
+\begin{tabular}{p{3.9cm} p{2.4cm} p{9.0cm}}
+\toprule
+\textbf{Návrhový vzor} & \textbf{Kategorie} & \textbf{Konkrétní realizace v systému} \\
+\midrule
+Domain Model & EA (BL) & Bohaté entity (\texttt{Kolo}, \texttt{Vypujcka}, \texttt{ServisniUkol}, \texttt{SlevovaAkce}) zapouzdřují stav i validační pravidla. \\
+Service Layer + DTO & EA (BL) & Služby \texttt{VypujckaService}, \texttt{ServisService}, \texttt{SlevaService}, \texttt{AuthService} tvoří API pro obě UI a vracejí lehké DTO. \\
+Layer Supertype & EA (BL) & Abstraktní třída \texttt{BaseEntity} sdílí \texttt{Id}, \texttt{CreatedAt}, \texttt{UpdatedAt}. \\
+Value Object & EA (BL) & Neměnná třída \texttt{Money} (\texttt{decimal} + měna) s porovnáním podle hodnoty. \\
+Special Case & EA (BL) & \texttt{NoDiscountPolicy} nahrazuje \texttt{null} u výpůjček bez aktivní slevy. \\
+Data Mapper + Repository & EA (DAL) & \texttt{Sqlite*Repository} a \texttt{XmlCatalogRepository} oddělují doménu od SQL/XML. \\
+Unit of Work & EA (DAL) & \texttt{SqliteUnitOfWork} zajišťuje atomické \texttt{Commit()}/\texttt{Rollback()} napříč více tabulkami. \\
+Identity Map & EA (DAL) & \texttt{IdentityMap} vázaná na \texttt{UnitOfWork} brání duplicitnímu načítání stejné entity. \\
+Lazy Load & EA (DAL/BL) & Odložené načítání \texttt{Zakaznik.PlatebniMetody}, \texttt{Stanoviste.Kola} a \texttt{Vypujcka.Kolo}. \\
+Identity Field, FK, Embedded Value & EA (DAL) & Jednoznačné PK \texttt{Id}, relační FK (\texttt{PRAGMA foreign\_keys = ON}), \texttt{Money} jako sloupce \texttt{CenaAmount}/\texttt{CenaCurrency}. \\
+Gateway + Service Stub & EA (DAL) & \texttt{IPlatebniBranaGateway} + \texttt{SimulovanaPlatebniBranaStub}, \texttt{IZamekGateway}. \\
+Strategy & GoF (BL) & \texttt{IPricingStrategy} / \texttt{StandardPricingStrategy} pro výpočet ceny výpůjčky. \\
+Observer & GoF (BL/DAL) & \texttt{IBikeDefectObserver} + \texttt{DispatchDefectObserver} pro reakci na defekt (UC~07). \\
+Singleton & GoF (DAL) & \texttt{AppLogger.Instance} pro centrální bezpečné logování technických chyb. \\
+RBAC + Hash/Salt + Param. SQL & Bezpečnost & Kontrola rolí v BL, hashování hesel se solí (SHA-1 + salt), parametrizované SQL a \texttt{AuditLog}. \\
+\bottomrule
+\end{tabular}
+\caption{Přehled návrhových vzorů použitých v projektu BikeShare}
+\end{table}
+
+\end{document}

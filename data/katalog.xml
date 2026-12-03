@@ -1,0 +1,34 @@
+﻿<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<Katalog>
+  <Ceniky>
+    <Cenik Id="1">
+      <Nazev>Základní ceník 2026</Nazev>
+      <CenaZaMinutu>2.50</CenaZaMinutu>
+      <Mena>CZK</Mena>
+      <PlatnostOd>2025-11-30T14:02:22.5843154Z</PlatnostOd>
+      <PlatnostDo>2028-11-30T14:02:22.5843154Z</PlatnostDo>
+    </Cenik>
+  </Ceniky>
+  <SlevoveAkce>
+    <Akce Id="1">
+      <Nazev>Studentská sleva VŠB-TUO</Nazev>
+      <SlevaProcent>20</SlevaProcent>
+      <PlatnostOd>2026-11-20T14:02:22.5843154Z</PlatnostOd>
+      <PlatnostDo>2027-01-29T14:02:22.5843154Z</PlatnostDo>
+      <JeAktivni>true</JeAktivni>
+      <StanovisteIds>
+        <StanovisteId>2</StanovisteId>
+      </StanovisteIds>
+    </Akce>
+    <Akce Id="2">
+      <Nazev>Netusim</Nazev>
+      <SlevaProcent>25</SlevaProcent>
+      <PlatnostOd>2026-11-29T23:00:00.0000000Z</PlatnostOd>
+      <PlatnostDo>2026-12-07T22:59:00.0000000Z</PlatnostDo>
+      <JeAktivni>true</JeAktivni>
+      <StanovisteIds>
+        <StanovisteId>1</StanovisteId>
+      </StanovisteIds>
+    </Akce>
+  </SlevoveAkce>
+</Katalog>

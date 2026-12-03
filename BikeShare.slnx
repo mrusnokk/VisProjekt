@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/BikeShare.Data/BikeShare.Data.csproj" />
+    <Project Path="src/BikeShare.Domain/BikeShare.Domain.csproj" />
+    <Project Path="src/BikeShare.Web/BikeShare.Web.csproj" />
+    <Project Path="src/BikeShare.WinForms/BikeShare.WinForms.csproj" />
+  </Folder>
+</Solution>

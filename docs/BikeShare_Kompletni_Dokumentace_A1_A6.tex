@@ -1,0 +1,1879 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[czech,shorthands=off]{babel}
+\usepackage{lmodern}
+\usepackage[margin=2.0cm]{geometry}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{babel,arrows.meta,shapes.multipart,shapes.geometric,shapes.misc,fit,backgrounds}
+\usepackage{hyperref}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue!60!black,
+    urlcolor=blue!60!black,
+    pdftitle={VIS - Dokumentace IS BikeShare (Artefakty 1-6)}
+}
+
+\tikzset{
+    umlclass/.style={
+        rectangle split, rectangle split parts=3,
+        draw=black!80, thick, fill=blue!4,
+        text width=5.1cm, font=\scriptsize\ttfamily, align=left, inner sep=5pt, anchor=north
+    },
+    umlconcept/.style={
+        rectangle split, rectangle split parts=2,
+        draw=black!80, thick, fill=blue!4,
+        text width=4.3cm, font=\scriptsize\ttfamily, align=left, inner sep=4pt, anchor=north
+    },
+    umlinterface/.style={
+        rectangle split, rectangle split parts=2,
+        draw=teal!70!black, thick, fill=teal!6,
+        text width=5.1cm, font=\scriptsize\ttfamily, align=left, inner sep=5pt, anchor=north
+    },
+    umlservice/.style={
+        rectangle split, rectangle split parts=2,
+        draw=orange!70!black, thick, fill=orange!6,
+        text width=5.1cm, font=\scriptsize\ttfamily, align=left, inner sep=5pt, anchor=north
+    },
+    umldal/.style={
+        rectangle split, rectangle split parts=2,
+        draw=purple!70!black, thick, fill=purple!5,
+        text width=5.1cm, font=\scriptsize\ttfamily, align=left, inner sep=5pt, anchor=north
+    },
+    uc/.style={
+        ellipse, draw=teal!70!black, thick, fill=teal!8,
+        minimum width=4.3cm, minimum height=0.52cm, font=\scriptsize, align=center
+    },
+    act/.style={
+        rectangle, rounded corners=6pt, draw=black!75, thick, fill=blue!5,
+        minimum width=3.4cm, minimum height=0.58cm, font=\scriptsize, align=center, inner sep=4pt
+    },
+    dec/.style={
+        diamond, aspect=2.4, draw=black!80, thick, fill=yellow!12,
+        font=\scriptsize, align=center, inner sep=2pt
+    },
+    inherit/.style={-{Triangle[open, length=7pt, width=6pt]}, thick},
+    realize/.style={dashed, -{Triangle[open, length=7pt, width=6pt]}, thick},
+    assoc/.style={-{Stealth[length=6pt]}, thick},
+    aggr/.style={{Diamond[open, length=8pt]}-{Stealth[length=5pt]}, thick},
+    comp/.style={{Diamond[length=8pt]}-{Stealth[length=5pt]}, thick},
+    dep/.style={dashed, -{Stealth[length=6pt]}, thick}
+}
+
+\begin{document}
+
+% =========================================================================
+% TITULNÍ STRANA
+% =========================================================================
+\begin{titlepage}
+    \centering
+    \vspace*{\fill}
+    {\Huge \bfseries Informační systém pro evidenci sdílených kol (BikeShare) \par}
+    \vspace{0.8cm}
+    {\Large Kompletní projektová dokumentace – Artefakty 1 až 6 \par}
+    \vspace{1.2cm}
+    {\large Vývoj informačních systémů (VIS) \par}
+    \vspace{0.4cm}
+    {\normalsize VŠB – Technická univerzita Ostrava, FEI \par}
+    \vspace{1.5cm}
+    {\normalsize Prosinec 2026 \par}
+    \vspace*{\fill}
+\end{titlepage}
+
+\tableofcontents
+\clearpage
+
+% =========================================================================
+% ARTEFAKT 1 – VIZE
+% =========================================================================
+\section{Artefakt 1: Vize systému}
+
+\subsection{Úvod a účel systému}
+Tento dokument popisuje vizi nového informačního systému určeného pro kompletní správu a evidenci sdílených jízdních kol. Cílem je vytvořit jednotnou, automatizovanou platformu, která obslouží celý životní cyklus výpůjčky – od vyhledání kola zákazníkem, přes bezpečné odemčení, až po automatické zúčtování platby a následnou správu údržby. Systém zefektivní fungování služby, minimalizuje administrativní zátěž provozovatele a zákazníkům poskytne moderní, samoobslužný nástroj pro rychlou dopravu po městě.
+
+\subsection{Uživatelé a uživatelská rozhraní}
+Systém bude využíván několika skupinami uživatelů, z nichž každá přistupuje k funkcím přes odpovídající rozhraní:
+\begin{itemize}
+    \item \textbf{Zákazníci:} Koncoví uživatelé služby. Ke komunikaci se systémem využívají responzivní webové rozhraní. Zde řeší přihlášení, výpůjčky, platby, ukončení jízdy a hlášení závad.
+    \item \textbf{Dispečeři a správci systému:} Interní zaměstnanci, kteří z centrální kanceláře dohlížejí na běh sítě. Pracují v desktopové Windows aplikaci (\emph{BikeControl}), která poskytuje přehledy porouchaných kol, servisních úkolů a auditního logu.
+    \item \textbf{Servisní technici:} Zaměstnanci v terénu, kterým dispečer přiděluje opravy porouchaných kol (s hlídáním maximálního limitu aktivních úkolů na technika).
+    \item \textbf{Management:} Vedení společnosti, které do systému přistupuje přes zabezpečenou část webového portálu obsahující nástroje pro správu ceníku a slevových akcí.
+\end{itemize}
+
+\subsection{Očekávaná zátěž a technické výhledy}
+Při spuštění systému se počítá s provozem ve dvou hlavních uzlech (\textbf{Ostrava a Havířov}), kde bude rozmístěno zhruba 150 parkovacích stanovišť. Odhadovaný počet registrovaných uživatelů v prvním roce je 15\,000. Během dopravních špiček (ráno a odpoledne) systém obslouží zhruba 400 souběžně pracujících uživatelů, kteří budou vyhledávat kola nebo provádět platby. Do budoucna (horizont 3 let) je plánována expanze do celého Moravskoslezského kraje, což navýší databázi na 60\,000 uživatelů a až 2\,000 souběžných připojení.
+
+\subsection{Hlavní procesy v systému}
+Následující klíčové situace ilustrují, jak systém v praxi usnadňuje provoz a jak reaguje na standardní i nestandardní stavy:
+
+\paragraph{1. Výpůjčka kola s řešením nedostatku kapacity}
+Zákazník po přihlášení do webové aplikace vybere požadované stanoviště, kde si chce kolo vyzvednout. Pokud systém zjistí, že na daném místě momentálně nejsou žádná volná kola, okamžitě zákazníka upozorní a doporučí mu nejbližší alternativní stanoviště v okruhu 2~km s dostatkem volných kapacit. Pokud je kolo dostupné, systém na pozadí ověří platnost jeho platební metody a elektronický zámek kola se odemkne. Po dokončení jízdy zákazník kolo vrátí na stanici, systém zastaví časomíru, vypočítá finální částku podle ceníku a případné slevy a strhne ji z uložené karty, o čemž zákazníkovi zobrazí potvrzení (při selhání platby umožní manuální úhradu dluhu).
+
+\paragraph{2. Nahlášení defektu a servisní zásah}
+Pokud zákazník během jízdy zjistí, že má kolo závadu (např. prasklá pneumatika), může přes aplikaci kolo označit jako poškozené a uvést typ závady. Systém okamžitě změní status kola na \emph{„Mimo provoz“}, bezplatně ukončí probíhající výpůjčku a zaznamená upozornění pro dispečink. Dispečer v desktopové aplikaci na centrále vybere porouchané kolo a přiřadí servisní úkol volnému technikovi.
+
+\paragraph{3. Dynamická úprava ceníku a slevové akce}
+Zástupce managementu vytvoří ve webovém portálu novou slevovou kampaň platnou pro zvolené období a konkrétní stanoviště. Zadá parametry do systému (název, procentuální slevu, časovou platnost a vybraná stanoviště). Systém kampaň zvaliduje, uloží ji do XML katalogu a při výpočtu konečné ceny za výpůjčku v určené oblasti slevu automaticky aplikuje.
+
+\clearpage
+
+% =========================================================================
+% ARTEFAKT 2 – FUNKČNÍ SPECIFIKACE
+% =========================================================================
+\section{Artefakt 2: Funkční specifikace}
+
+\subsection{Seznam případů užití (Use Case)}
+Systém obsluhuje čtyři hlavní aktéry (Zákazník, Dispečer, Servisní technik, Management) a obsahuje následujících 23 případů užití:
+
+\noindent\textbf{Zákazník (Webová aplikace):}
+\begin{itemize}
+    \item 01 – Registrace nového uživatele
+    \item 02 – Správa uživatelského profilu \texttt{<<CRUD>>}
+    \item 03 – Správa platebních metod \texttt{<<CRUD>>}
+    \item 04 – Vyhledání dostupné stanice
+    \item 05 – Vytvoření výpůjčky kola
+    \item 06 – Ukončení výpůjčky a platba (\texttt{<<include>>} 03 – Správa platebních metod)
+    \item 07 – Nahlášení defektu na kole
+    \item 08 – Zobrazení historie výpůjček a faktur
+\end{itemize}
+
+\noindent\textbf{Dispečer (Desktopová Windows aplikace):}
+\begin{itemize}
+    \item 09 – Přihlášení do systému
+    \item 10 – Správa stanovišť \texttt{<<CRUD>>}
+    \item 11 – Správa vozového parku \texttt{<<CRUD>>}
+    \item 12 – Zobrazení přehledu kol a stanovišť
+    \item 13 – Správa uživatelských účtů zákazníků \texttt{<<CRUD>>}
+    \item 14 – Manuální zrušení probíhající výpůjčky
+    \item 15 – Vytvoření a přiřazení servisního úkolu
+\end{itemize}
+
+\noindent\textbf{Servisní technik:}
+\begin{itemize}
+    \item 16 – Zobrazení seznamu přidělených oprav
+    \item 17 – Servisní odemčení kola
+    \item 18 – Změna technického stavu kola
+\end{itemize}
+
+\noindent\textbf{Management (Webový portál):}
+\begin{itemize}
+    \item 19 – Zobrazení finančních a provozních reportů
+    \item 20 – Export dat pro účetnictví
+    \item 21 – Tvorba slevové a promo akce \texttt{<<CRUD>>}
+    \item 22 – Úprava globálního ceníku
+    \item 23 – Správa oprávnění dispečerů a techniků \texttt{<<CRUD>>}
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\resizebox{0.82\textwidth}{!}{%
+\begin{tikzpicture}[
+    font=\scriptsize,
+    >=Stealth,
+    ucitem/.style={ellipse, draw=teal!70!black, fill=teal!10, minimum width=5.4cm, minimum height=0.62cm, align=center, font=\scriptsize},
+    actor/.style={font=\footnotesize\bfseries}
+]
+    % Hranice systému (1 sloupec jako v původním Artefaktu 2)
+    \draw[thick, draw=black!65, rounded corners=3pt] (3.0, -0.7) rectangle (11.5, 22.8);
+    \node[font=\small\bfseries] at (7.25, 22.3) {IS Sdílená kola};
+
+    % Všech 23 Use Cases v jednom svislém sloupci
+    \node[ucitem] (u01) at (6.4, 21.4) {01 – Registrace};
+    \node[ucitem] (u02) at (6.4, 20.5) {02 – Správa profilu};
+    \node[ucitem] (u03) at (6.4, 19.6) {03 – Správa platebních metod};
+    \node[ucitem] (u04) at (6.4, 18.7) {04 – Vyhledání stanice};
+    \node[ucitem] (u05) at (6.4, 17.8) {05 – Vytvoření výpůjčky};
+    \node[ucitem] (u06) at (6.4, 16.9) {06 – Ukončení výpůjčky};
+    \node[ucitem] (u07) at (6.4, 16.0) {07 – Nahlášení defektu};
+    \node[ucitem] (u08) at (6.4, 15.1) {08 – Historie};
+
+    \node[ucitem] (u09) at (6.4, 13.8) {09 – Přihlášení};
+    \node[ucitem] (u10) at (6.4, 12.9) {10 – Správa stanovišť};
+    \node[ucitem] (u11) at (6.4, 12.0) {11 – Správa vozového parku};
+    \node[ucitem] (u12) at (6.4, 11.1) {12 – Přehled kol a stanovišť};
+    \node[ucitem] (u13) at (6.4, 10.2) {13 – Správa zákazníků};
+    \node[ucitem] (u14) at (6.4, 9.3)  {14 – Manuální zrušení výpůjčky};
+    \node[ucitem] (u15) at (6.4, 8.4)  {15 – Přiřazení úkolu};
+
+    \node[ucitem] (u16) at (6.4, 7.1)  {16 – Zobrazení seznamu oprav};
+    \node[ucitem] (u17) at (6.4, 6.2)  {17 – Servisní odemčení};
+    \node[ucitem] (u18) at (6.4, 5.3)  {18 – Změna technického stavu};
+
+    \node[ucitem] (u19) at (6.4, 4.0)  {19 – Finanční reporty};
+    \node[ucitem] (u20) at (6.4, 3.1)  {20 – Export do účetnictví};
+    \node[ucitem] (u21) at (6.4, 2.2)  {21 – Slevová akce};
+    \node[ucitem] (u22) at (6.4, 1.3)  {22 – Úprava ceníku};
+    \node[ucitem] (u23) at (6.4, 0.4)  {23 – Správa oprávnění};
+
+    % <<include>> vazba UC06 -> UC03
+    \draw[dashed, ->, thick] (u06.east) -- (9.65, 16.9) -- node[right, font=\scriptsize]{<<include>>} (9.65, 19.6) -- (u03.east);
+
+    % Aktér 1: Zákazník (panáček vlevo nahoře)
+    \coordinate (az) at (1.3, 18.2);
+    \draw[thick] (1.0, 18.85) circle (0.22);
+    \draw[thick] (1.0, 18.63) -- (1.0, 17.95);
+    \draw[thick] (0.65, 18.42) -- (1.35, 18.42);
+    \draw[thick] (1.0, 17.95) -- (0.72, 17.45);
+    \draw[thick] (1.0, 17.95) -- (1.28, 17.45);
+    \node[actor] at (1.0, 17.12) {Zákazník};
+
+    % Aktér 2: Dispečer (panáček vlevo uprostřed)
+    \coordinate (ad) at (1.3, 11.1);
+    \draw[thick] (1.0, 11.75) circle (0.22);
+    \draw[thick] (1.0, 11.53) -- (1.0, 10.85);
+    \draw[thick] (0.65, 11.32) -- (1.35, 11.32);
+    \draw[thick] (1.0, 10.85) -- (0.72, 10.35);
+    \draw[thick] (1.0, 10.85) -- (1.28, 10.35);
+    \node[actor] at (1.0, 10.02) {Dispečer};
+
+    % Aktér 3: Servisní technik (panáček vpravo)
+    \coordinate (at) at (12.8, 6.2);
+    \draw[thick] (13.1, 6.85) circle (0.22);
+    \draw[thick] (13.1, 6.63) -- (13.1, 5.95);
+    \draw[thick] (12.75, 6.42) -- (13.45, 6.42);
+    \draw[thick] (13.1, 5.95) -- (12.82, 5.45);
+    \draw[thick] (13.1, 5.95) -- (13.38, 5.45);
+    \node[actor] at (13.1, 5.12) {Servisní technik};
+
+    % Aktér 4: Management (panáček vpravo dole)
+    \coordinate (am) at (12.8, 2.2);
+    \draw[thick] (13.1, 2.85) circle (0.22);
+    \draw[thick] (13.1, 2.63) -- (13.1, 1.95);
+    \draw[thick] (12.75, 2.42) -- (13.45, 2.42);
+    \draw[thick] (13.1, 1.95) -- (12.82, 1.45);
+    \draw[thick] (13.1, 1.95) -- (13.38, 1.45);
+    \node[actor] at (13.1, 1.12) {Management};
+
+    % Spojení aktérů s případy užití
+    \foreach \n in {u01,u02,u03,u04,u05,u06,u07,u08} \draw[black!70] (az) -- (\n.west);
+    \foreach \n in {u09,u10,u11,u12,u13,u14,u15} \draw[black!70] (ad) -- (\n.west);
+    \foreach \n in {u16,u17,u18} \draw[black!70] (at) -- (\n.east);
+    \foreach \n in {u19,u20,u21,u22,u23} \draw[black!70] (am) -- (\n.east);
+\end{tikzpicture}
+}
+\caption{Use Case diagram celého systému}
+\label{fig:uc-diagram}
+\end{figure}
+
+\subsection{Detailní popis vybraných případů užití}
+
+\subsubsection*{UC 05 – Vytvoření výpůjčky kola}
+\noindent\textbf{Textový popis:} Zákazník si pomocí webové aplikace vybere stanici a odemkne dostupné kolo. Systém komunikuje se zámkem kola a zakládá výpůjčku.\\
+\textbf{Účastníci:} Zákazník\\
+\textbf{Podmínky před spuštěním:} Zákazník je přihlášený v aplikaci, nemá zablokovaný účet ani jinou aktivní výpůjčku a má přiřazenou platnou platební kartu.\\
+\textbf{Hlavní průběh:}
+\begin{enumerate}
+    \item Zákazník zvolí v přehledu stanici a stiskne \emph{„Vypůjčit kolo“}.
+    \item Systém ověří dostupnost volných kol na zvolené stanici v databázi.
+    \item Systém ověří platnost platební metody přes platební bránu.
+    \item Systém vygeneruje v databázi novou výpůjčku a zablokuje kolo pro ostatní.
+    \item Systém odešle signál k odemčení zámku a zobrazí uživateli potvrzení s kódem kola.
+\end{enumerate}
+\textbf{Alternativní průběh (Nedostatek kol na stanici):}
+\begin{itemize}
+    \item[2.1] Systém v databázi zjistí, že na stanici je 0 dostupných kol.
+    \item[2.2] Systém vygeneruje hlášení \emph{„Nedostatek volných kol“}.
+    \item[2.3] Systém vyhledá nejbližší stanici v okruhu 2~km s volnou kapacitou.
+    \item[2.4] Systém zobrazí zákazníkovi hlášku s doporučenou alternativní stanicí a vzdáleností.
+\end{itemize}
+\textbf{Stav systému po ukončení:} V tabulce \texttt{Vypujcky} byl vytvořen nový záznam se stavem \texttt{Probiha}. V tabulce \texttt{Kola} byl změněn atribut \texttt{Stav} na \texttt{Vypujcene}. Do tabulky \texttt{AuditLogy} byl vložen záznam o zahájení výpůjčky.
+
+\subsubsection*{UC 07 – Nahlášení defektu na kole}
+\noindent\textbf{Textový popis:} Pokud zákazník zjistí závadu, nahlásí ji přes aplikaci. Systém kolo vyřadí z provozu, bezplatně ukončí jízdu a upozorní dispečink.\\
+\textbf{Účastníci:} Zákazník\\
+\textbf{Podmínky před spuštěním:} Zákazník je přihlášen a má aktivní výpůjčku.\\
+\textbf{Hlavní průběh:}
+\begin{enumerate}
+    \item Zákazník v detailu aktivní jízdy vybere typ závady a doplní případný popis.
+    \item Zákazník stiskne \emph{„Nahlásit defekt“}.
+    \item Systém zvaliduje vybraný typ závady.
+    \item Systém změní v databázi stav kola na \texttt{MimoProvoz} a bezplatně ukončí aktivní výpůjčku.
+    \item Systém založí záznam v tabulce \texttt{ServisniUkoly} a upozorní dispečink.
+\end{enumerate}
+\textbf{Alternativní průběh (Nevyplněný typ závady):}
+\begin{itemize}
+    \item[3.1] Zákazník nevybere ze seznamu typ závady a stiskne \emph{„Nahlásit defekt“}.
+    \item[3.2] Systém zachytí validátorem chybějící povinný údaj a zablokuje uložení.
+    \item[3.3] Systém zobrazí chybovou hlášku \emph{„Vyberte prosím typ závady.“}.
+    \item[3.4] Zákazník je ponechán na formuláři k opravě vstupu.
+\end{itemize}
+\textbf{Stav systému po ukončení:} V tabulce \texttt{Kola} byl aktualizován atribut \texttt{Stav} na \texttt{MimoProvoz}, výpůjčka byla ukončena za 0~Kč a v tabulce \texttt{ServisniUkoly} přibyl nový záznam pro dispečink.
+
+\subsubsection*{UC 21 – Tvorba slevové a promo akce}
+\noindent\textbf{Textový popis:} Management nastaví slevu pro vybraná stanoviště na určený čas.\\
+\textbf{Účastníci:} Management\\
+\textbf{Podmínky před spuštěním:} Manažer je přihlášen s rolí \texttt{Management} do webového portálu.\\
+\textbf{Hlavní průběh:}
+\begin{enumerate}
+    \item Manažer otevře formulář \emph{„Tvorba slevové a promo akce“}.
+    \item Systém zobrazí formulář pro zadání parametrů (název, sleva v~\%, od–do, stanoviště).
+    \item Manažer vyplní požadované údaje a stiskne \emph{„Uložit kampaň do XML“}.
+    \item Systém validuje zadané časové rozpětí a výši slevy.
+    \item Systém uloží kampaň do XML katalogu a nastaví ji jako aktivní pro cenotvorbu.
+\end{enumerate}
+\textbf{Alternativní průběh (Neplatný časový rozsah):}
+\begin{itemize}
+    \item[4.1] Systém zjistí, že datum konce akce je menší nebo rovno datu začátku.
+    \item[4.2] Systém přeruší zápis do XML.
+    \item[4.3] Systém zobrazí varování \emph{„Konec akce musí být později než její začátek.“}.
+    \item[4.4] Manažer opraví datum a znovu odešle formulář.
+\end{itemize}
+\textbf{Stav systému po ukončení:} Do XML souboru \texttt{katalog.xml} byla přidána nová slevová akce s vazbami na příslušná stanoviště. Do tabulky \texttt{AuditLogy} byl zapsán záznam o úpravě ceníku konkrétním uživatelem.
+
+\subsubsection*{UC 06 – Ukončení výpůjčky a platba}
+\noindent\textbf{Textový popis:} Zákazník vrátí kolo na stanoviště, čímž se ukončí jízda a proběhne automatická platba.\\
+\textbf{Účastníci:} Zákazník\\
+\textbf{Podmínky před spuštěním:} Zákazník je přihlášen v aplikaci a má probíhající výpůjčku.\\
+\textbf{Hlavní průběh:}
+\begin{enumerate}
+    \item Zákazník zvolí cílové stanoviště vrácení a stiskne tlačítko \emph{„Ukončit jízdu a zaplatit“}.
+    \item Systém komunikuje se zámkem a ověří bezpečné uzamčení kola na stanici.
+    \item Systém vypočítá celkovou dobu výpůjčky a odpovídající částku podle ceníku a slev z XML.
+    \item Systém strhne částku z uložené platební karty (vyvolá \texttt{<<include>>} UC~03).
+    \item Systém zobrazí potvrzení o úspěšné platbě a shrnutí jízdy.
+\end{enumerate}
+\textbf{Alternativní průběh (Zamítnutá platba):}
+\begin{itemize}
+    \item[4.1] Systém obdrží od platební brány zamítnutí transakce (nedostatek prostředků).
+    \item[4.2] Systém uloží výpůjčku jako neuhrazenou (\texttt{Neuhrazeno}) a dočasně zablokuje zákazníkovi další výpůjčky.
+    \item[4.3] Systém zobrazí hlášení o selhání platby a nabídne tlačítko pro manuální úhradu dluhu a odblokování účtu.
+\end{itemize}
+\textbf{Stav systému po ukončení:} V tabulce \texttt{Vypujcky} byl změněn atribut \texttt{Stav} na \texttt{Dokonceno} a byl zapsán \texttt{CasKonec}. V tabulce \texttt{Platby} byl vložen nový záznam s výsledkem transakce. Atribut \texttt{Stav} v tabulce \texttt{Kola} se změnil na \texttt{Dostupne}.
+
+\subsubsection*{UC 15 – Vytvoření a přiřazení servisního úkolu}
+\noindent\textbf{Textový popis:} Dispečer manuálně vytvoří úkol pro technika k vyzvednutí nebo opravě porouchaného kola.\\
+\textbf{Účastníci:} Dispečer\\
+\textbf{Podmínky před spuštěním:} Dispečer je přihlášen v desktopové aplikaci.\\
+\textbf{Hlavní průběh:}
+\begin{enumerate}
+    \item Dispečer vybere v přehledu porouchané kolo ve stavu \texttt{MimoProvoz}.
+    \item Systém nabízí výběr dostupných techniků (včetně aktuálního vytížení), typ úkonu a prioritu.
+    \item Dispečer vybere technika, zadá typ úkonu a prioritu a stiskne \emph{„Vytvořit a přiřadit úkol“}.
+    \item Systém ověří, zda vybraný technik nemá již překročen maximální limit aktivních úkolů (5).
+    \item Systém uloží nový úkol do databáze a zaznamená operaci do auditního logu.
+\end{enumerate}
+\textbf{Alternativní průběh (Technik je přetížen):}
+\begin{itemize}
+    \item[4.1] Systém v databázi zjistí, že vybraný technik má aktuálně přiřazeno 5 a více nedokončených úkolů.
+    \item[4.2] Systém zablokuje vytvoření úkolu pro danou osobu.
+    \item[4.3] Systém zobrazí dispečerovi výstrahu \emph{„Technik je plně vytížen (5/5 aktivních úkolů), vyberte prosím jiného.“}.
+    \item[4.4] Dispečer vybere z nabídky jiného technika a opakuje odeslání formuláře.
+\end{itemize}
+\textbf{Stav systému po ukončení:} V tabulce \texttt{ServisniUkoly} přibyl nový záznam s cizím klíčem odkazujícím na tabulku \texttt{Zamestnanci} (technik) a statusem \texttt{Novy}.
+
+\subsection{Diagramy aktivit vybraných případů užití}
+Obrázky~\ref{fig:act-uc05} až~\ref{fig:act-uc15} zachycují plavecké (swimlane) diagramy aktivit pro všech pět detailně popsaných případů užití.
+
+% --- Activity diagram UC 05 ---
+\begin{figure}[htbp]
+\centering
+\resizebox{0.95\textwidth}{!}{%
+\begin{tikzpicture}[
+    font=\scriptsize, >=Stealth,
+    sact/.style={rectangle, rounded corners=6pt, draw=black!75, fill=gray!8, minimum height=0.65cm, inner xsep=8pt, align=center},
+    sdec/.style={chamfered rectangle, chamfered rectangle xsep=8pt, draw=black!75, fill=gray!8, minimum height=0.55cm, align=center},
+    sstart/.style={circle, fill=black, minimum size=10pt, inner sep=0pt},
+    send/.style={circle, draw=black, thick, double, double distance=1.5pt, fill=black, minimum size=8pt, inner sep=0pt}
+]
+    \node[font=\small\bfseries] at (7.5, 0.7) {UC 05: Vytvoření výpůjčky kola};
+    % Swimlane hlavičky a oddělovače
+    \node[font=\small\bfseries] at (2.2, 0.1) {Zákazník};
+    \node[font=\small\bfseries] at (9.8, 0.1) {Systém};
+    \draw[thick] (0, 0.35) -- (0, -10.8);
+    \draw[thick] (4.4, 0.35) -- (4.4, -10.8);
+    \draw[thick] (15.2, 0.35) -- (15.2, -10.8);
+
+    % Zákazník
+    \node[sstart] (st) at (2.2, -0.5) {};
+    \node[sact] (a1) at (2.2, -1.4) {Zvolí stanici};
+    \node[sact] (a2) at (2.2, -2.4) {Stiskne „Vypůjčit“};
+    \node[sact] (a9) at (2.2, -9.2) {Klikne „Rozumím“};
+    \node[send] (e3) at (2.2, -10.2) {};
+
+    % Systém
+    \node[sact] (a3) at (10.5, -3.4) {Ověří dostupnost kol v DB};
+    \node[sdec] (d1) at (10.5, -4.4) {Jsou volná kola?};
+
+    % Větev ano
+    \node[sact] (a4) at (7.8, -5.5) {Ověří platební kartu};
+    \node[sdec] (d2) at (7.8, -6.5) {Karta platná?};
+    \node[sact] (a5) at (6.2, -7.6) {Vytvoří výpůjčku v DB};
+    \node[sact] (a6) at (6.2, -8.7) {Odešle signál k odemčení kola};
+    \node[send] (e1) at (6.2, -9.7) {};
+
+    \node[sact] (a7) at (9.8, -7.6) {Zobrazí chybu platby};
+    \node[send] (e2) at (9.8, -8.7) {};
+
+    % Větev ne
+    \node[sact] (b1) at (13.2, -5.5) {Vygeneruje hlášení};
+    \node[sact] (b2) at (13.2, -6.7) {Vyhledá nejbližší stanici};
+    \node[sact] (b3) at (13.2, -7.9) {Zobrazí nejbližší stanici};
+
+    % Šipky
+    \draw[->] (st) -- (a1);
+    \draw[->] (a1) -- (a2);
+    \draw[->] (a2.south) |- (a3.north);
+    \draw[->] (a3) -- (d1);
+    \draw[->] (d1.west) -| node[above, pos=0.25]{ano} (a4.north);
+    \draw[->] (d1.east) -| node[above, pos=0.25]{ne} (b1.north);
+    \draw[->] (a4) -- (d2);
+    \draw[->] (d2.west) -| node[above, pos=0.25]{ano} (a5.north);
+    \draw[->] (d2.east) -| node[above, pos=0.25]{ne} (a7.north);
+    \draw[->] (a5) -- (a6);
+    \draw[->] (a6) -- (e1);
+    \draw[->] (a7) -- (e2);
+    \draw[->] (b1) -- (b2);
+    \draw[->] (b2) -- (b3);
+    \draw[->] (b3.south) -- (13.2, -8.45) -| (a9.north);
+    \draw[->] (a9) -- (e3);
+\end{tikzpicture}
+}
+\caption{Activity diagram UC 05}
+\label{fig:act-uc05}
+\end{figure}
+
+% --- Activity diagram UC 07 ---
+\begin{figure}[htbp]
+\centering
+\resizebox{0.88\textwidth}{!}{%
+\begin{tikzpicture}[
+    font=\scriptsize, >=Stealth,
+    sact/.style={rectangle, rounded corners=6pt, draw=black!75, fill=gray!8, minimum height=0.65cm, inner xsep=8pt, align=center},
+    sdec/.style={chamfered rectangle, chamfered rectangle xsep=8pt, draw=black!75, fill=gray!8, minimum height=0.55cm, align=center},
+    smerge/.style={diamond, draw=black!75, fill=gray!8, minimum size=12pt, inner sep=0pt},
+    sstart/.style={circle, fill=black, minimum size=10pt, inner sep=0pt},
+    send/.style={circle, draw=black, thick, double, double distance=1.5pt, fill=black, minimum size=8pt, inner sep=0pt}
+]
+    \node[font=\small\bfseries] at (7.0, 0.7) {UC 07: Nahlášení defektu na kole};
+    \node[font=\small\bfseries] at (2.4, 0.1) {Zákazník};
+    \node[font=\small\bfseries] at (9.4, 0.1) {Systém};
+    \draw[thick] (0, 0.35) -- (0, -9.8);
+    \draw[thick] (4.8, 0.35) -- (4.8, -9.8);
+    \draw[thick] (14.0, 0.35) -- (14.0, -9.8);
+
+    \node[sstart] (st) at (2.4, -0.5) {};
+    \node[sact] (a1) at (2.4, -1.4) {Stiskne „Nahlásit defekt“};
+    \node[sact] (a2) at (8.2, -2.5) {Vygeneruje a zobrazí formulář závad};
+    \node[smerge] (m1) at (2.4, -3.5) {};
+    \node[sact] (a3) at (2.4, -4.5) {Vyplní data formuláře};
+    \node[sact] (a4) at (2.4, -5.6) {Stiskne „Odeslat“};
+    \node[sdec] (d1) at (2.4, -6.7) {Je vybrán typ závady?};
+
+    \node[sact, text width=3.8cm] (err) at (11.6, -5.1) {Vygeneruje chybovou hlášku\\„Vyberte typ závady“};
+    \node[sact] (a5) at (8.2, -7.8) {Změní stav kola na „Mimo provoz“ a ukončí jízdu};
+    \node[sact] (a6) at (8.2, -8.8) {Založí servisní úkol a upozorní dispečink};
+    \node[send] (en) at (8.2, -9.5) {};
+
+    \draw[->] (st) -- (a1);
+    \draw[->] (a1.south) |- (a2.north);
+    \draw[->] (a2.south) -- (8.2, -3.05) -| (m1.north);
+    \draw[->] (m1) -- (a3);
+    \draw[->] (a3) -- (a4);
+    \draw[->] (a4) -- (d1);
+    \draw[->] (d1.east) -| node[above, pos=0.12]{ne} (err.south);
+    \draw[->] (err.north) |- (m1.east);
+    \draw[->] (d1.south) -- node[right, pos=0.3]{ano} (2.4, -7.25) -| (a5.north);
+    \draw[->] (a5) -- (a6);
+    \draw[->] (a6) -- (en);
+\end{tikzpicture}
+}
+\caption{Activity diagram UC 07}
+\label{fig:act-uc07}
+\end{figure}
+
+% --- Activity diagram UC 21 ---
+\begin{figure}[htbp]
+\centering
+\resizebox{0.88\textwidth}{!}{%
+\begin{tikzpicture}[
+    font=\scriptsize, >=Stealth,
+    sact/.style={rectangle, rounded corners=6pt, draw=black!75, fill=gray!8, minimum height=0.65cm, inner xsep=8pt, align=center},
+    sdec/.style={chamfered rectangle, chamfered rectangle xsep=8pt, draw=black!75, fill=gray!8, minimum height=0.55cm, align=center},
+    smerge/.style={diamond, draw=black!75, fill=gray!8, minimum size=12pt, inner sep=0pt},
+    sstart/.style={circle, fill=black, minimum size=10pt, inner sep=0pt},
+    send/.style={circle, draw=black, thick, double, double distance=1.5pt, fill=black, minimum size=8pt, inner sep=0pt}
+]
+    \node[font=\small\bfseries] at (7.0, 0.7) {UC 21: Tvorba slevové a promo akce};
+    \node[font=\small\bfseries] at (2.8, 0.1) {Management};
+    \node[font=\small\bfseries] at (9.8, 0.1) {Systém};
+    \draw[thick] (0, 0.35) -- (0, -9.8);
+    \draw[thick] (6.1, 0.35) -- (6.1, -9.8);
+    \draw[thick] (14.6, 0.35) -- (14.6, -9.8);
+
+    \node[sstart] (st) at (3.0, -0.5) {};
+    \node[sact] (a1) at (3.0, -1.4) {Zvolí v menu „Nová slevová akce“};
+    \node[sact] (a2) at (8.8, -2.5) {Vyrenderuje prázdný formulář};
+    \node[smerge] (m1) at (3.0, -3.5) {};
+    \node[sact] (a3) at (3.0, -4.5) {Vyplní parametry (čas, sleva, stanoviště)};
+    \node[sact] (a4) at (3.0, -5.6) {Klikne na „Uložit“};
+    \node[sdec] (d1) at (3.0, -6.7) {Je konec akce později než začátek?};
+
+    \node[sact, text width=3.5cm] (err) at (12.4, -5.1) {Zobrazí chybu\\časového rozsahu};
+    \node[sact] (a5) at (8.8, -7.8) {Uloží kampaň do XML katalogu};
+    \node[sact] (a6) at (8.8, -8.8) {Aktivuje slevu pro cenotvorbu};
+    \node[send] (en) at (8.8, -9.5) {};
+
+    \draw[->] (st) -- (a1);
+    \draw[->] (a1.south) |- (a2.north);
+    \draw[->] (a2.south) -- (8.8, -3.05) -| (m1.north);
+    \draw[->] (m1) -- (a3);
+    \draw[->] (a3) -- (a4);
+    \draw[->] (a4) -- (d1);
+    \draw[->] (d1.east) -| node[above, pos=0.1]{ne} (err.south);
+    \draw[->] (err.north) |- (m1.east);
+    \draw[->] (d1.south) -- node[right, pos=0.3]{ano} (3.0, -7.25) -| (a5.north);
+    \draw[->] (a5) -- (a6);
+    \draw[->] (a6) -- (en);
+\end{tikzpicture}
+}
+\caption{Activity diagram UC 21}
+\label{fig:act-uc21}
+\end{figure}
+
+% --- Activity diagram UC 06 ---
+\begin{figure}[htbp]
+\centering
+\resizebox{0.95\textwidth}{!}{%
+\begin{tikzpicture}[
+    font=\scriptsize, >=Stealth,
+    sact/.style={rectangle, rounded corners=6pt, draw=black!75, fill=gray!8, minimum height=0.65cm, inner xsep=8pt, align=center},
+    sdec/.style={chamfered rectangle, chamfered rectangle xsep=8pt, draw=black!75, fill=gray!8, minimum height=0.55cm, align=center},
+    sstart/.style={circle, fill=black, minimum size=10pt, inner sep=0pt},
+    send/.style={circle, draw=black, thick, double, double distance=1.5pt, fill=black, minimum size=8pt, inner sep=0pt}
+]
+    \node[font=\small\bfseries] at (7.8, 0.7) {UC 06: Ukončení výpůjčky a platba};
+    \node[font=\small\bfseries] at (2.7, 0.1) {Zákazník};
+    \node[font=\small\bfseries] at (10.5, 0.1) {Systém};
+    \draw[thick] (0, 0.35) -- (0, -11.5);
+    \draw[thick] (5.4, 0.35) -- (5.4, -11.5);
+    \draw[thick] (15.6, 0.35) -- (15.6, -11.5);
+
+    % Zákazník
+    \node[sstart] (st) at (2.7, -0.5) {};
+    \node[sact] (a1) at (2.7, -1.4) {Vrátí kolo a klikne „Ukončit jízdu“};
+    \node[sact] (u1) at (2.7, -8.8) {Je vyzván k úhradě dluhu};
+    \node[sact] (u2) at (2.7, -9.8) {Úhrada dluhu a odblokování};
+
+    % Systém
+    \node[sact] (s1) at (10.5, -2.3) {Ověří uzamčení kola zámkem};
+    \node[sact] (s2) at (10.5, -3.2) {Zastaví časomíru};
+    \node[sact] (s3) at (10.5, -4.1) {Vypočítá konečnou cenu výpůjčky};
+    \node[sact] (s4) at (10.5, -5.0) {Pokusí se strhnout platbu z karty};
+    \node[sdec] (d1) at (10.5, -6.0) {Je platba kartou schválena?};
+
+    \node[sact] (ok1) at (7.8, -7.1) {Změní stav na „Dokonceno“};
+    \node[sact] (ok2) at (7.8, -8.1) {Zobrazí potvrzení a shrnutí jízdy};
+    \node[send] (e1) at (7.8, -9.0) {};
+
+    \node[sact] (no1) at (13.0, -7.1) {Stav „Neuhrazeno“ a blokace účtu};
+    \node[sact] (no2) at (13.0, -8.1) {Zobrazí hlášení o selhání platby};
+    \node[sact] (no3) at (13.0, -10.4) {Odblokuje účet po úhradě dluhu};
+    \node[send] (e2) at (13.0, -11.2) {};
+
+    \draw[->] (st) -- (a1);
+    \draw[->] (a1.south) |- (s1.north);
+    \draw[->] (s1) -- (s2);
+    \draw[->] (s2) -- (s3);
+    \draw[->] (s3) -- (s4);
+    \draw[->] (s4) -- (d1);
+    \draw[->] (d1.west) -| node[above, pos=0.25]{ano} (ok1.north);
+    \draw[->] (d1.east) -| node[above, pos=0.25]{ne} (no1.north);
+    \draw[->] (ok1) -- (ok2);
+    \draw[->] (ok2) -- (e1);
+    \draw[->] (no1) -- (no2);
+    \draw[->] (no2.south) -- (13.0, -8.5) -| (u1.north);
+    \draw[->] (u1) -- (u2);
+    \draw[->] (u2.south) |- (no3.west);
+    \draw[->] (no3) -- (e2);
+\end{tikzpicture}
+}
+\caption{Activity diagram UC 06}
+\label{fig:act-uc06}
+\end{figure}
+
+% --- Activity diagram UC 15 ---
+\begin{figure}[htbp]
+\centering
+\resizebox{0.92\textwidth}{!}{%
+\begin{tikzpicture}[
+    font=\scriptsize, >=Stealth,
+    sact/.style={rectangle, rounded corners=6pt, draw=black!75, fill=gray!8, minimum height=0.65cm, inner xsep=8pt, align=center},
+    sdec/.style={chamfered rectangle, chamfered rectangle xsep=8pt, draw=black!75, fill=gray!8, minimum height=0.55cm, align=center},
+    smerge/.style={diamond, draw=black!75, fill=gray!8, minimum size=12pt, inner sep=0pt},
+    sstart/.style={circle, fill=black, minimum size=10pt, inner sep=0pt},
+    send/.style={circle, draw=black, thick, double, double distance=1.5pt, fill=black, minimum size=8pt, inner sep=0pt}
+]
+    \node[font=\small\bfseries] at (7.5, 0.7) {UC 15: Vytvoření a přiřazení servisního úkolu};
+    \node[font=\small\bfseries] at (2.8, 0.1) {Dispečer};
+    \node[font=\small\bfseries] at (10.4, 0.1) {Systém};
+    \draw[thick] (0, 0.35) -- (0, -10.8);
+    \draw[thick] (6.0, 0.35) -- (6.0, -10.8);
+    \draw[thick] (15.8, 0.35) -- (15.8, -10.8);
+
+    \node[sstart] (st) at (3.0, -0.5) {};
+    \node[sact] (a1) at (3.0, -1.4) {Vybere porouchané kolo „Mimo provoz“};
+    \node[smerge] (m1) at (3.0, -2.4) {};
+    \node[sact] (a2) at (9.6, -3.4) {Zobrazí detail kola a seznam dostupných techniků};
+    \node[sact] (a3) at (3.0, -4.4) {Vybere konkrétního technika};
+    \node[sact] (a4) at (3.0, -5.4) {Stiskne „Přiřadit úkol“};
+
+    \node[sact] (s1) at (9.6, -6.4) {Zkontroluje vytíženost technika};
+    \node[sdec] (d1) at (9.6, -7.4) {Má technik méně než 5 aktivních úkolů?};
+    \node[sact, text width=3.4cm] (err) at (13.6, -5.0) {Zobrazí chybovou hlášku\\„Technik je přetížen“};
+
+    \node[sact] (s2) at (9.6, -8.5) {Uloží nový servisní úkol do databáze};
+    \node[sact] (s3) at (9.6, -9.5) {Zaznamená operaci do auditního logu};
+    \node[send] (en) at (9.6, -10.3) {};
+
+    \draw[->] (st) -- (a1);
+    \draw[->] (a1) -- (m1);
+    \draw[->] (m1.south) -- (3.0, -2.9) -| (a2.north);
+    \draw[->] (a2.south) -- (9.6, -3.95) -| (a3.north);
+    \draw[->] (a3) -- (a4);
+    \draw[->] (a4.south) -- (3.0, -5.9) -| (s1.north);
+    \draw[->] (s1) -- (d1);
+    \draw[->] (d1.east) -| node[above, pos=0.25]{ne} (err.south);
+    \draw[->] (err.north) |- (m1.east);
+    \draw[->] (d1.south) -- node[right]{ano} (s2.north);
+    \draw[->] (s2) -- (s3);
+    \draw[->] (s3) -- (en);
+\end{tikzpicture}
+}
+\caption{Activity diagram UC 15}
+\label{fig:act-uc15}
+\end{figure}
+
+\clearpage
+
+% =========================================================================
+% ARTEFAKT 3 – TECHNICKÁ SPECIFIKACE
+% =========================================================================
+\section{Artefakt 3: Technická specifikace}
+
+\subsection{Úvod}
+Dokument navazuje na Vizi (Artefakt~1) a Funkční specifikaci (Artefakt~2). Obsahuje konceptuální model domény, odhad objemu dat a z něj odvozenou volbu úložišť, volbu technologií, požadavky na server a stanice a popis architektury včetně použitých vzorů. Každá volba je zdůvodněna.
+
+Výchozí předpoklady z Vize:
+\begin{itemize}
+    \item dva uzly (Ostrava, Havířov) s přibližně 150 stanovišti a 15\,000 registrovanými zákazníky v prvním roce,
+    \item ve špičce přibližně 400 souběžně pracujících uživatelů,
+    \item zákazníci a management pracují přes webový portál, dispečeři v desktopové aplikaci pro Windows,
+    \item do tří let rozšíření na Moravskoslezský kraj (60\,000 uživatelů, až 2\,000 souběžných připojení).
+\end{itemize}
+Systém je programován vlastním kódem v C\# bez hotových frameworků a ORM; pro web se používá pouze ASP.NET Core bez nadstaveb (MVC/Razor).
+
+\subsection{Konceptuální model domény}
+Model vznikl z Vize a z případů užití v Artefaktu~2. Jde o konceptuální diagram tříd s atributy a násobnostmi bez metod (obrázek~\ref{fig:conceptual}).
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\begin{tabular}{>{\bfseries}p{3.4cm} p{12.0cm}}
+\toprule
+Třída & Popis \\
+\midrule
+Zakaznik & Registrovaný uživatel služby; má platební metody, historii výpůjček a stav blokace. \\
+PlatebniMetoda & Uložená karta zákazníka (UC~03); ukládá se jen token od brány a poslední 4 číslice. \\
+Kolo & Fyzické kolo s elektronickým zámkem; stav (\texttt{Dostupne}, \texttt{Vypujcene}, \texttt{MimoProvoz}). \\
+Stanoviste & Parkovací stanice s kapacitou, adresou a GPS souřadnicemi; obsahuje kola. \\
+Vypujcka & Jízda zákazníka od vyzvednutí do vrácení kola; nese časy, cenu a stav (\texttt{Probiha}, \texttt{Dokonceno}, \texttt{Neuhrazeno}). \\
+Platba & Pokus o strhnutí částky za výpůjčku s výsledkem z platební brány (UC~06). \\
+ServisniUkol & Úkol opravy kola přidělený technikovi, s prioritou a stavem (UC~07, UC~15). \\
+Zamestnanec & Dispečer, technik nebo management; oprávnění určuje \texttt{Role}. \\
+Cenik & Cena za minutu s obdobím platnosti (XML katalog). \\
+SlevovaAkce & Procentní sleva pro vybraná stanoviště a časové období (UC~21, XML katalog). \\
+\bottomrule
+\end{tabular}
+\caption{Popis tříd konceptuálního modelu domény}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    font=\scriptsize,
+    >=Stealth,
+    cbox/.style={
+        rectangle split, rectangle split parts=2,
+        draw=black!85, thick, fill=white,
+        text width=4.0cm, align=left,
+        font=\ttfamily\scriptsize, inner sep=4pt,
+        anchor=north
+    }
+]
+    % Horní řádek: Cenik a SlevovaAkce (stejná struktura jako v původním Artefaktu 3)
+    \node[cbox] (ce) at (6.6, 5.4) {\textbf{Cenik}
+        \nodepart{second}
+        Id : int\\
+        Nazev : string\\
+        CenaZaMinutu : decimal\\
+        PlatnostOd : datetime\\
+        PlatnostDo : datetime
+    };
+    \node[cbox] (sl) at (19.8, 5.4) {\textbf{SlevovaAkce}
+        \nodepart{second}
+        Id : int\\
+        Nazev : string\\
+        SlevaProcent : decimal\\
+        PlatnostOd : datetime\\
+        PlatnostDo : datetime
+    };
+
+    % Prostřední řádek: Zakaznik, Vypujcka, Kolo, Stanoviste
+    \node[cbox] (z) at (0, 0) {\textbf{Zakaznik}
+        \nodepart{second}
+        Id : int\\
+        Jmeno : string\\
+        Email : string\\
+        Telefon : string\\
+        PasswordHash : string\\
+        JeZablokovan : bool
+    };
+    \node[cbox] (v) at (6.6, 0) {\textbf{Vypujcka}
+        \nodepart{second}
+        Id : int\\
+        CasStart : datetime\\
+        CasKonec : datetime?\\
+        Cena : decimal\\
+        Stav : string
+    };
+    \node[cbox] (k) at (13.2, 0) {\textbf{Kolo}
+        \nodepart{second}
+        Id : int\\
+        KodKola : string\\
+        MacAdresaZamku : string\\
+        Stav : string
+    };
+    \node[cbox] (s) at (19.8, 0) {\textbf{Stanoviste}
+        \nodepart{second}
+        Id : int\\
+        Nazev : string\\
+        Kapacita : int\\
+        Adresa : string\\
+        Lat, Lon : double
+    };
+
+    % Spodní řádek: PlatebniMetoda, Platba, ServisniUkol, Zamestnanec
+    \node[cbox] (pm) at (0, -4.7) {\textbf{PlatebniMetoda}
+        \nodepart{second}
+        Id : int\\
+        Typ : string\\
+        TokenBrany : string\\
+        PosledniCislice : string\\
+        JePlatna : bool
+    };
+    \node[cbox] (pl) at (6.6, -4.7) {\textbf{Platba}
+        \nodepart{second}
+        Id : int\\
+        Castka : decimal\\
+        Mena : string\\
+        Cas : datetime\\
+        Vysledek : string\\
+        ReferenceBrany : string
+    };
+    \node[cbox] (su) at (13.2, -4.7) {\textbf{ServisniUkol}
+        \nodepart{second}
+        Id : int\\
+        TypZavady : string\\
+        Popis : string\\
+        Priorita : string\\
+        Stav : string
+    };
+    \node[cbox] (za) at (19.8, -4.7) {\textbf{Zamestnanec}
+        \nodepart{second}
+        Id : int\\
+        Jmeno : string\\
+        Email : string\\
+        PasswordHash : string\\
+        Role : string
+    };
+
+    % Vazby (stejné jako v původním Artefaktu 3, čistě vedené bez překryvů)
+    \draw[assoc] (z.east) -- node[above, font=\scriptsize]{1 \;\; má \;\; 0..*} (v.west);
+    \draw[assoc] (z.south) -- node[right, font=\scriptsize, pos=0.5]{uloží} node[right, font=\scriptsize, pos=0.14]{1} node[right, font=\scriptsize, pos=0.86]{0..*} (pm.north);
+    \draw[assoc] (pm.east) -- node[above, font=\scriptsize]{1 \;\; kartou \;\; 0..*} (pl.west);
+    \draw[assoc] (v.south) -- node[right, font=\scriptsize, pos=0.5]{je placena} node[right, font=\scriptsize, pos=0.14]{1} node[right, font=\scriptsize, pos=0.86]{0..*} (pl.north);
+    \draw[assoc] (v.east) -- node[above, font=\scriptsize]{0..* \;\; týká se \;\; 1} (k.west);
+    \draw[aggr] (s.west) -- node[above, font=\scriptsize]{0..* \;\; obsahuje \;\; 0..1} (k.east);
+    \draw[assoc] (k.south) -- node[right, font=\scriptsize, pos=0.5]{má} node[right, font=\scriptsize, pos=0.14]{1} node[right, font=\scriptsize, pos=0.86]{0..*} (su.north);
+    \draw[assoc] (su.east) -- node[above, font=\scriptsize]{0..* \;\; řeší \;\; 0..1} (za.west);
+
+    % Horní vazby: Cenik -> Vypujcka, SlevovaAkce -> Vypujcka, SlevovaAkce -> Stanoviste
+    \draw[assoc] (ce.south) -- node[left, font=\scriptsize, pos=0.5]{účtována dle} node[left, font=\scriptsize, pos=0.14]{1} node[left, font=\scriptsize, pos=0.86]{0..*} (v.north);
+    \draw[assoc] (sl.west) -- node[above, font=\scriptsize, sloped, pos=0.48]{uplatněna} node[above, font=\scriptsize, pos=0.06]{0..1} node[above, font=\scriptsize, pos=0.92]{0..*} ([xshift=1.4cm]v.north);
+    \draw[assoc] (sl.south) -- node[right, font=\scriptsize, pos=0.5]{platí na} node[right, font=\scriptsize, pos=0.14]{0..*} node[right, font=\scriptsize, pos=0.86]{0..*} (s.north);
+
+    % Vypujcka -> Stanoviste (zahájena na / ukončena na) vedené čistě nad Kolo
+    \draw[assoc] ([xshift=0.5cm]v.north) -- ++(0, 1.55) -- node[above, font=\scriptsize, fill=white, inner sep=1pt]{0..* \qquad zahájena na \qquad 1} ([xshift=-0.8cm, yshift=1.55cm]s.north) -- ([xshift=-0.8cm]s.north);
+    \draw[assoc] ([xshift=1.0cm]v.north) -- ++(0, 0.80) -- node[above, font=\scriptsize, fill=white, inner sep=1pt]{0..* \qquad ukončena na \qquad 0..1} ([xshift=-1.4cm, yshift=0.80cm]s.north) -- ([xshift=-1.4cm]s.north);
+\end{tikzpicture}
+}
+\caption{Konceptuální model domény (diagram tříd UML) – bez metod, s násobnostmi}
+\label{fig:conceptual}
+\end{figure}
+
+Stanoviště obsahuje \texttt{0..*} kol; na straně stanoviště je násobnost \texttt{0..1}, protože právě půjčené kolo žádné stanoviště nemá.
+
+\subsection{Odhad objemu dat a volba úložišť}
+
+\subsubsection*{Předpoklady provozu}
+\begin{itemize}
+    \item Zákazníků je 15\,000 v prvním roce a 60\,000 za tři roky; kol je 1\,500, resp. 5\,000 (10 na stanoviště).
+    \item Výpůjček je přibližně 5\,000 denně, tj. 1,8 mil. v prvním roce a 12 mil. za tři roky; každá má jednu platbu.
+    \item Defekt je nahlášen u 1~\% výpůjček: 18\,000 úkolů v prvním roce, 120\,000 za tři roky.
+    \item Každá platební metoda je uložena v průměru 1,2$\times$ na zákazníka.
+    \item Na výpůjčku připadají 3 záznamy auditního logu (zahájení, ukončení, platba).
+\end{itemize}
+Textové údaje počítáme v Unicode s velikostí 2~B na znak (UTF-16, horní odhad), \texttt{int} 4~B, \texttt{double} / \texttt{decimal} a \texttt{datetime} 8~B. Velikosti záznamů jsou zaokrouhleny nahoru na stovky bajtů.
+
+\subsubsection*{Velikost jednotlivých entit}
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabular}{p{2.9cm} p{10.4cm} r}
+\toprule
+\textbf{Entita} & \textbf{Atributy (odhad velikosti)} & \textbf{Záznam} \\
+\midrule
+Zakaznik & Id 4~B, jméno 100 znaků 200~B, e-mail 254 znaků 508~B, telefon 40~B, hash a sůl hesla 128~B, stav blokace a časová razítka 20~B (celkem cca 1\,224~B) & 1\,300 B \\
+PlatebniMetoda & Id, ZakaznikId po 4~B, typ 40~B, token brány 100 znaků 200~B, poslední číslice 8~B, platnost 4~B (celkem 260~B) & 300 B \\
+Kolo & Id 4~B, kód kola 20~B, MAC zámku 17 znaků 34~B, stav 40~B, StanovisteId 4~B (celkem cca 182~B) & 200 B \\
+Stanoviste & Id 4~B, název 100 znaků 200~B, kapacita 4~B, souřadnice Lat/Lon 16~B, adresa 100 znaků 200~B (celkem cca 508~B) & 600 B \\
+Vypujcka & Id a cizí klíče 28~B, CasStart a CasKonec po 8~B, cena 8~B, stav 40~B (celkem 92~B) & 100 B \\
+Platba & Id, VypujckaId, PlatebniMetodaId po 4~B, částka 8~B, měna 6~B, čas 8~B, výsledek 40~B, reference brány 64 znaků 128~B (celkem 202~B) & 300 B \\
+ServisniUkol & Id, KoloId, TechnikId po 4~B, typ a popis závady 500 znaků 1\,000~B, priorita a stav po 40~B, časová razítka 16~B (celkem 1\,108~B) & 1\,200 B \\
+Zamestnanec & Id 4~B, jméno 200~B, e-mail 508~B, hash a sůl hesla 128~B, role 40~B (celkem 880~B) & 900 B \\
+AuditLog & Id 8~B, čas 8~B, UzivatelId 4~B, role a akce 80~B, detail 200 znaků 400~B (celkem 500~B) & 500 B \\
+Cenik (XML) & id 4~B, název 100 znaků 200~B, cena 8~B, platnost od a do 16~B, názvy XML značek cca 150~B (celkem cca 380~B) & 400 B \\
+SlevovaAkce (XML) & id 4~B, název 100 znaků 200~B, sleva 8~B, platnost 16~B, seznam stanovišť cca 50~B, značky cca 150~B (celkem cca 470~B) & 500 B \\
+\bottomrule
+\end{tabular}
+\caption{Odhad velikosti jednotlivých entit}
+\end{table}
+
+\subsubsection*{Celkový objem dat}
+\begin{table}[H]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{l r r r r r l}
+\toprule
+\textbf{Entita} & \textbf{Záznam} & \textbf{Počet (1. rok)} & \textbf{Objem (1. rok)} & \textbf{Počet (3 roky)} & \textbf{Objem (3 roky)} & \textbf{Úložiště} \\
+\midrule
+Zakaznik & 1\,300 B & 15\,000 & 19,5 MB & 60\,000 & 78 MB & SQLite \\
+PlatebniMetoda & 300 B & 18\,000 & 5,4 MB & 72\,000 & 21,6 MB & SQLite \\
+Kolo & 200 B & 1\,500 & 0,3 MB & 5\,000 & 1 MB & SQLite \\
+Stanoviste & 600 B & 150 & 0,09 MB & 500 & 0,3 MB & SQLite \\
+Vypujcka & 100 B & 1,8 mil. & 180 MB & 12 mil. & 1,2 GB & SQLite \\
+Platba & 300 B & 1,8 mil. & 540 MB & 12 mil. & 3,6 GB & SQLite \\
+ServisniUkol & 1\,200 B & 18\,000 & 21,6 MB & 120\,000 & 144 MB & SQLite \\
+Zamestnanec & 900 B & 100 & 0,09 MB & 300 & 0,3 MB & SQLite \\
+AuditLog & 500 B & 5,4 mil. & 2,7 GB & 36 mil. & 18 GB & SQLite \\
+\textbf{Celkem SQLite} & & & \textbf{cca 3,5 GB} & & \textbf{cca 23 GB} & \\
+\textbf{Včetně indexů (+100 \%)} & & & \textbf{cca 7 GB} & & \textbf{cca 46 GB} & \\
+\midrule
+Cenik & 400 B & 20 & 8 kB & 100 & 40 kB & XML \\
+SlevovaAkce & 500 B & 50 & 25 kB & 200 & 100 kB & XML \\
+\textbf{Celkem XML} & & & \textbf{cca 33 kB} & & \textbf{cca 140 kB} & \\
+\bottomrule
+\end{tabular}
+\caption{Celkový objem dat}
+\end{table}
+
+Auditní log tvoří přibližně 78~\% objemu. Záznamy starší než 12 měsíců lze archivovat do souboru a z databáze odstraňovat, čímž objem za tři roky klesne na řádově 10~GB.
+
+\subsubsection*{Volba úložišť}
+Systém používá dvě úložiště, rozdělená podle objemu a charakteru dat:
+\begin{itemize}
+    \item \textbf{Relační SQL databáze – SQLite (přes ADO.NET bez ORM):} Pro všechna provozní data: zákazníky, kola, výpůjčky, platby, servisní úkoly a auditní log. Data rostou s každou výpůjčkou, jsou propojena cizími klíči (\texttt{PRAGMA foreign\_keys = ON}) a vytvoření výpůjčky spolu s platbou musí proběhnout atomicky (transakce ACID v \texttt{UnitOfWork}). Režim WAL a meziprocesový zámek umožňují souběžnou práci webové i desktopové aplikace nad sdíleným souborem \texttt{data/bikeshare.db}.
+    \item \textbf{XML soubor (\texttt{data/katalog.xml}):} Pro katalog: ceníky a slevové akce (desítky až stovky kB). Tato data se mění zřídka, jsou malá, lidsky čitelná, snadno verzovatelná a spravovatelná přes \texttt{System.Xml.Linq}.
+\end{itemize}
+Výpůjčka odkazuje na položky katalogu pomocí \texttt{Id} a navíc si ukládá výslednou cenu v okamžiku účtování, takže historie zůstane správná i po změně ceníku.
+
+\subsection{Volba technologií}
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabular}{p{3.2cm} p{4.2cm} p{7.8cm}}
+\toprule
+\textbf{Oblast} & \textbf{Volba} & \textbf{Zdůvodnění} \\
+\midrule
+Platforma & .NET 10 (LTS), jazyk C\# & LTS verze zaručuje bezpečnostní aktualizace a jeden jazyk umožní sdílet doménovou a datovou vrstvu mezi webem a desktopem. \\
+Webové rozhraní & ASP.NET Core 10 bez nadstaveb: vlastní endpointy, HTML generované vlastním kódem, vlastní CSS & Zadání nepovoluje hotové frameworky (MVC, Razor Pages apod.), proto se používá jen HTTP server, směrování a vlastní vykreslování HTML. \\
+Desktop dispečera & Windows Forms (.NET 10) & Vize požaduje desktopovou Windows aplikaci; Windows Forms je nativní knihovna ovládacích prvků bez zbytečné režie. \\
+Relační úložiště & SQLite (\texttt{Microsoft.Data.Sqlite}), přístup přes ADO.NET & Plnohodnotné relační SQL, transakce a cizí klíče bez nutnosti ORM a externího databázového serveru. \\
+Úložiště katalogu & XML (\texttt{System.Xml.Linq}) & Součást .NET bez dalších závislostí; pro desítky kB stačí atomické načtení a zápis celého souboru. \\
+Zámky, platební brána & Rozhraní \texttt{IZamekGateway}, \texttt{IPlatebniBranaGateway} se simulátory & Hardware ani reálná brána nejsou v projektu k dispozici; rozhraní umožní pozdější výměnu bez zásahu do BL. \\
+Webový server & ASP.NET Core Kestrel (.NET 10) & Vestavěný HTTP/HTTPS server součásti ASP.NET Core bez nutnosti instalace IIS či jiného serveru. \\
+\bottomrule
+\end{tabular}
+\caption{Zvolené technologie systému BikeShare}
+\end{table}
+
+\subsection{Požadavky na aplikační stanici / server a klientské stanice}
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabular}{p{3.4cm} p{4.4cm} p{7.4cm}}
+\toprule
+\textbf{Položka} & \textbf{Požadavek} & \textbf{Zdůvodnění} \\
+\midrule
+\multicolumn{3}{l}{\textbf{Aplikační stanice / Server (hostování \texttt{BikeShare.Web} a sdílených dat)}} \\
+Operační systém & Windows 11 (23H2 a novější) & Podpora běhu obou aplikací (.NET 10) a sdíleného souborového systému. \\
+Webový server & ASP.NET Core Kestrel (.NET 10) & Obsluha HTTP/HTTPS požadavků webového rozhraní bez nutnosti externího serveru. \\
+Runtime & .NET 10 Runtime + ASP.NET Core 10 Runtime & Nutné běhové prostředí pro \texttt{BikeShare.Web.dll}. \\
+Datové úložiště & Lokální SSD (min. 50 GB volného místa) & Soubory \texttt{data/bikeshare.db} (SQLite WAL), \texttt{data/katalog.xml} a \texttt{data/bikeshare.log}. \\
+Hardware & 4+ jádra x64, 8 GB RAM a více & Plynulý běh webového serveru, SQLite a souběžné desktopové aplikace. \\
+\midrule
+\multicolumn{3}{l}{\textbf{Stanice dispečerů (tlustý klient – \texttt{BikeShare.WinForms})}} \\
+Operační systém & Windows 11 (23H2 a novější) & Nativní podpora Windows Forms a aktuální bezpečnostní podpora. \\
+Runtime & .NET 10 Desktop Runtime x64 & Nutný pro spuštění desktopové aplikace \texttt{BikeControl}. \\
+Hardware & 8 GB RAM, rozlišení alespoň 1280$\times$720 & Přehledné zobrazení tabulek porouchaných kol, servisních úkolů a auditního logu. \\
+\midrule
+\multicolumn{3}{l}{\textbf{Stanice zákazníků a managementu (webový klient)}} \\
+Prohlížeč & Chrome 120+, Edge 120+, Firefox 115+ & Plná podpora moderního HTML5/CSS a zabezpečené komunikace. \\
+Rozlišení a cookies & Od šířky 360 px (responzivní), povolené cookies & Použitelnost na počítači i telefonu; session cookie pro přihlášení uživatele. \\
+\bottomrule
+\end{tabular}
+\caption{Systémové požadavky na server a klientské stanice}
+\end{table}
+
+\subsection{Architektura a použité vzory}
+
+\subsubsection*{Třívrstvá architektura}
+Systém používá třívrstvou architekturu: prezentační, doménovou a datovou vrstvu. Doménová vrstva je uvnitř rozdělena na Service Layer a Domain Model. Webová i desktopová aplikace používají stejnou doménovou a datovou vrstvu (obrázek~\ref{fig:arch-3layer}).
+
+\begin{figure}[htbp]
+\centering
+\resizebox{0.92\textwidth}{!}{%
+\begin{tikzpicture}[font=\scriptsize, >=Stealth]
+    % Prezentační vrstva
+    \draw[thick] (0, 7.6) rectangle (14.4, 8.2);
+    \node[font=\footnotesize\bfseries] at (7.2, 7.9) {Prezentační vrstva};
+    \draw[thick] (0.5, 6.2) rectangle (6.7, 7.3);
+    \node[align=center] at (3.6, 6.75) {Webová aplikace (zákazník, management)\\ASP.NET Core, vlastní endpointy a HTML};
+    \draw[thick] (7.7, 6.2) rectangle (13.9, 7.3);
+    \node[align=center] at (10.8, 6.75) {Desktopová aplikace dispečera\\Windows Forms (\texttt{BikeControl})};
+
+    % Doménová vrstva
+    \draw[thick] (0, 4.9) rectangle (14.4, 5.5);
+    \node[font=\footnotesize\bfseries] at (7.2, 5.2) {Doménová vrstva (business logika)};
+    \draw[thick] (0.5, 4.0) rectangle (13.9, 4.65);
+    \node[align=center] at (7.2, 4.32) {\textbf{Service Layer:} \texttt{AuthService}, \texttt{VypujckaService}, \texttt{ServisService}, \texttt{SlevaService}};
+    \draw[thick] (0.5, 2.55) rectangle (13.9, 3.7);
+    \node[align=center] at (7.2, 3.12) {\textbf{Domain Model:} \texttt{Zakaznik}, \texttt{PlatebniMetoda}, \texttt{Kolo}, \texttt{Stanoviste}, \texttt{Vypujcka},\\ \texttt{Platba}, \texttt{ServisniUkol}, \texttt{Zamestnanec}, \texttt{Cenik}, \texttt{SlevovaAkce}, \texttt{AuditLog}\\ \textit{Pricing Strategy, Discount Policy (Special Case), Observer rozhraní}};
+
+    % Datová vrstva
+    \draw[thick] (0, 1.45) rectangle (14.4, 2.05);
+    \node[font=\footnotesize\bfseries] at (7.2, 1.75) {Datová vrstva};
+    \draw[thick] (0.5, 0.2) rectangle (6.9, 1.2);
+    \node[align=center] at (3.7, 0.7) {Data Mapper, Repository, Unit of Work,\\Identity Map (ADO.NET)};
+    \draw[thick] (7.5, 0.2) rectangle (13.9, 1.2);
+    \node[align=center] at (10.7, 0.7) {\texttt{XmlCatalogRepository}\\(čtení a zápis XML)};
+
+    % Úložiště
+    \node[cylinder, shape border rotate=90, draw=black, thick, minimum width=2.6cm, minimum height=1.0cm, aspect=0.25, align=center] (db) at (3.7, -1.0) {SQLite\\(\texttt{bikeshare.db})};
+    \node[draw=black, thick, minimum width=2.8cm, minimum height=0.7cm] (xml) at (10.7, -1.0) {\texttt{katalog.xml}};
+
+    % Šipky
+    \draw[->] (3.6, 6.2) -- (3.6, 5.5);
+    \draw[->] (10.8, 6.2) -- (10.8, 5.5);
+    \draw[->] (7.2, 4.0) -- (7.2, 3.7);
+    \draw[->] (3.7, 2.55) -- (3.7, 2.05);
+    \draw[->] (10.7, 2.55) -- (10.7, 2.05);
+    \draw[->] (3.7, 0.2) -- (db.north);
+    \draw[->] (10.7, 0.2) -- (xml.north);
+\end{tikzpicture}
+}
+\caption{Třívrstvá architektura systému}
+\label{fig:arch-3layer}
+\end{figure}
+
+\begin{itemize}
+    \item \textbf{Prezentační vrstva} převádí vstupy uživatele na volání služeb a zobrazuje výsledky; neobsahuje obchodní pravidla.
+    \item \textbf{Doménová vrstva} obsahuje veškerou logiku. Service Layer nabízí operace odpovídající případům užití a tvoří hranici transakcí; Domain Model nese pravidla (limit úkolů technika, platnost časového rozsahu akce, stavy kola).
+    \item \textbf{Datová vrstva} zapouzdřuje přístup k SQLite a XML, takže změna úložiště se nedotkne vyšších vrstev.
+\end{itemize}
+
+\subsubsection*{Vzory podnikových aplikací (EA) a návrhové vzory GoF}
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabular}{>{\bfseries}p{3.8cm} p{11.4cm}}
+\toprule
+Vzor & Použití a zdůvodnění \\
+\midrule
+Domain Model & Třídy (\texttt{Vypujcka}, \texttt{Kolo}, \texttt{ServisniUkol}, \dots) nesou data i chování; pravidla výpůjčky, platby a servisu jsou zapouzdřena přímo v entitách. \\
+Service Layer & Třídy \texttt{*Service} nabízejí operace případů užití oběma rozhraním a řídí transakce i kontrolu rolí (RBAC). \\
+Data Mapper + Repository & Vlastní třídy mapují objekty na tabulky SQLite přes ADO.NET a skrývají SQL dotazy za rozhraním kolekce; doména nezná databázi. \\
+Unit of Work + Identity Map & Shromáždí změny v jedné ACID transakci a brání duplicitnímu načtení téže entity v rámci jedné transakce. \\
+Lazy Load & Vazby (\texttt{Zakaznik.PlatebniMetody}, \texttt{Stanoviste.Kola}, \texttt{Vypujcka.Kolo}) se načtou až při prvním použití. \\
+Identity Field, FK, Embedded Value & Entity nesou \texttt{Id}, asociace jsou cizí klíče a hodnotový objekt \texttt{Money} je uložen jako dva sloupce. \\
+Layer Supertype, Value Object, DTO & Společný předek \texttt{BaseEntity}, neměnný \texttt{Money} a lehké DTO objekty pro přenos dat mezi BL a UI. \\
+Special Case & Třída \texttt{NoDiscountPolicy} nahrazuje \texttt{null}, takže výpočet ceny nemusí ošetřovat chybějící slevu. \\
+Gateway + Service Stub & Rozhraní \texttt{IPlatebniBranaGateway} a \texttt{IZamekGateway} se simulátory oddělují externí systémy od BL. \\
+Strategy (GoF) & Výpočet ceny (\texttt{IPricingStrategy} + \texttt{IDiscountPolicy}) je výměnný algoritmus nezávislý na službě výpůjček. \\
+Observer (GoF) & Nahlášení defektu (UC~07) publikuje událost; odběratel \texttt{DispatchDefectObserver} upozorní dispečink a zapíše do logu. \\
+Singleton (GoF) & Třída \texttt{AppLogger.Instance} poskytuje jedinou sdílenou instanci pro bezpečné technické logování. \\
+\bottomrule
+\end{tabular}
+\caption{Přehled návrhových vzorů (EA a GoF) v návrhu systému}
+\end{table}
+
+\clearpage
+
+% =========================================================================
+% ARTEFAKT 4 – SKICA UŽIVATELSKÉHO ROZHRANÍ
+% =========================================================================
+\section{Artefakt 4: Skica uživatelského rozhraní}
+
+\subsection{Rozsah návrhu}
+Návrh vychází z Artefaktu~1 a Artefaktu~2. Pokrývá vybrané případy užití ve dvou požadovaných rozhraních:
+\begin{itemize}
+    \item \textbf{UC 05 – Vytvoření výpůjčky kola:} webové rozhraní zákazníka.
+    \item \textbf{UC 06 – Ukončení výpůjčky a platba:} webové rozhraní zákazníka.
+    \item \textbf{UC 07 – Nahlášení defektu na kole:} webové rozhraní zákazníka.
+    \item \textbf{UC 21 – Tvorba slevové a promo akce:} webový portál managementu.
+    \item \textbf{UC 15 – Vytvoření a přiřazení servisního úkolu:} desktopová aplikace dispečera.
+\end{itemize}
+Návrhy jsou schematické. Popisky uvádějí účel jednotlivých částí, formuláře obsahují potřebné údaje a jsou zachyceny také důležité alternativní stavy.
+
+\subsection{Webové rozhraní zákazníka a managementu}
+
+\subsubsection*{UC 05 – Vytvoření výpůjčky kola}
+Zákazník je přihlášen, má uloženou platební kartu a nachází se u stanice.\\
+\textbf{Obrazovka W1 – Výběr stanice a dostupnost}
+\begin{figure}[H]
+\centering
+\resizebox{0.88\textwidth}{!}{%
+\begin{tikzpicture}[font=\scriptsize, >=Stealth]
+    \draw[thick, rounded corners=4pt, fill=white] (0,0) rectangle (14.2, 5.2);
+    \fill[black!80, rounded corners=3pt] (0, 4.55) rectangle (14.2, 5.2);
+    \node[white, font=\footnotesize\bfseries, anchor=west] at (0.4, 4.88) {BikeShare – Přehled stanic};
+
+    \node[font=\footnotesize\bfseries, anchor=west] at (0.5, 4.2) {Najděte volné kolo};
+    \draw[draw=gray!70, fill=gray!5, rounded corners=2pt] (0.5, 0.45) rectangle (9.0, 3.85);
+    \node[font=\scriptsize\bfseries] at (4.75, 3.55) {Přehled stanovišť a dostupnost};
+    \draw[gray!50] (0.8, 3.3) -- (8.7, 3.3);
+
+    \node[anchor=west] at (0.9, 2.9) {\textbf{Hlavní třída (Poruba)}};
+    \node[anchor=west, text=green!45!black] at (6.0, 2.9) {$\bullet$ 3 volná kola / 10};
+    \node[anchor=west] at (0.9, 2.2) {\textbf{VŠB-TUO Kampus} (-20 \%)};
+    \node[anchor=west, text=green!45!black] at (6.0, 2.2) {$\bullet$ 2 volná kola / 12};
+    \node[anchor=west] at (0.9, 1.5) {\textbf{Alšovo náměstí}};
+    \node[anchor=west, text=red!70!black] at (6.0, 1.5) {$\bullet$ 0 volných kol / 8};
+    \node[anchor=west, text=gray] at (0.9, 0.8) {Zelená: volná kola \qquad Červená: bez kol};
+
+    \draw[draw=black!75, rounded corners=3pt, fill=white] (9.4, 0.45) rectangle (13.7, 3.85);
+    \node[font=\footnotesize\bfseries, anchor=west] at (9.75, 3.45) {Vybraná stanice};
+    \node[anchor=west] at (9.75, 2.9) {Hlavní třída};
+    \node[anchor=west] at (9.75, 2.4) {Volná kola: 3};
+    \node[anchor=west] at (9.75, 1.9) {Kapacita: 10};
+    \node[draw, fill=blue!10, rounded corners=2pt, minimum width=2.8cm, font=\bfseries] at (11.55, 1.15) {Vypůjčit kolo};
+    \node[text=gray, font=\tiny] at (11.55, 0.72) {Panel detailu stanice};
+\end{tikzpicture}
+}
+\caption{Přehled stanic, dostupnost kol a akce pro zahájení výpůjčky (W1)}
+\end{figure}
+
+\noindent\textbf{Obrazovka W2 – Potvrzení výpůjčky}
+\begin{figure}[H]
+\centering
+\resizebox{0.82\textwidth}{!}{%
+\begin{tikzpicture}[font=\scriptsize]
+    \draw[thick, rounded corners=4pt, fill=white] (0,0) rectangle (13.2, 3.3);
+    \fill[black!80, rounded corners=3pt] (0, 2.7) rectangle (13.2, 3.3);
+    \node[white, font=\footnotesize\bfseries, anchor=west] at (0.4, 3.0) {BikeShare – Potvrzení výpůjčky};
+
+    \draw[draw=black!70, rounded corners=3pt, fill=gray!5] (2.2, 0.35) rectangle (11.0, 2.4);
+    \node[font=\footnotesize\bfseries, anchor=west] at (2.6, 2.05) {Stanice: Hlavní třída};
+    \node[anchor=west] at (2.6, 1.6) {Platební karta: Visa **** 1234};
+    \node[anchor=west] at (2.6, 1.18) {Systém ověří kartu a přidělí dostupné kolo.};
+    \node[draw, fill=blue!10, rounded corners=2pt, font=\bfseries] at (4.6, 0.68) {Potvrdit výpůjčku};
+    \node[draw, fill=white, rounded corners=2pt] at (8.2, 0.68) {Zpět na přehled};
+\end{tikzpicture}
+}
+\caption{Kontrola stanice a platební metody před odemčením (W2)}
+\end{figure}
+
+Po potvrzení systém ověří kartu, vytvoří výpůjčku, zablokuje kolo pro ostatní a odešle požadavek na odemčení. Následně zobrazí číslo kola a stav \emph{Probíhá}.\\
+\textbf{Alternativní průběh:} Pokud stanice nemá volná kola, zobrazí se hlášení \emph{„Nedostatek volných kol“} a doporučení nejbližší stanice do 2~km s volnou kapacitou.\\
+\textbf{Sekvence:}
+\begin{center}
+\begin{tikzpicture}[font=\scriptsize, >=Stealth, sbox/.style={draw=black!70, rounded corners=3pt, fill=gray!8, inner xsep=8pt, inner ysep=4pt}]
+    \node[sbox] (s1) at (0,0) {W1: Výběr stanice};
+    \node[sbox] (s2) at (4.0,0) {W2: Potvrzení};
+    \node[sbox] (s3) at (8.4,0) {W3: Výpůjčka zahájena};
+    \draw[->, thick] (s1) -- (s2);
+    \draw[->, thick] (s2) -- (s3);
+\end{tikzpicture}
+\end{center}
+\emph{Při nulové dostupnosti se místo W2 zobrazí upozornění s alternativní stanicí a návratem na W1.}
+
+\subsubsection*{UC 06 – Ukončení výpůjčky a platba a UC 07 – Nahlášení defektu na kole}
+Zákazník je přihlášen a má aktivní výpůjčku.\\
+\textbf{Obrazovka W4 – Aktivní jízda, ukončení jízdy a formulář závady}
+\begin{figure}[H]
+\centering
+\resizebox{0.88\textwidth}{!}{%
+\begin{tikzpicture}[font=\scriptsize]
+    \draw[thick, rounded corners=4pt, fill=white] (0,0) rectangle (14.2, 4.4);
+    \fill[black!80, rounded corners=3pt] (0, 3.8) rectangle (14.2, 4.4);
+    \node[white, font=\footnotesize\bfseries, anchor=west] at (0.4, 4.1) {BikeShare – Aktivní jízda};
+
+    \draw[draw=black!75, rounded corners=3pt, fill=gray!5] (0.5, 0.4) rectangle (6.8, 3.45);
+    \node[font=\footnotesize\bfseries, anchor=west] at (0.85, 3.05) {Kolo č. B-001 (UC 06)};
+    \node[anchor=west] at (0.85, 2.55) {Stav: Probíhá \quad Začátek: 08:42};
+    \node[anchor=west] at (0.85, 2.0) {Cílová stanice: [ Hlavní třída $\downarrow$ ]};
+    \node[anchor=west] at (0.85, 1.5) {Platební karta: Visa **** 1234};
+    \node[draw, fill=green!15, rounded corners=2pt, font=\bfseries] at (3.65, 0.85) {Ukončit jízdu a zaplatit};
+
+    \draw[draw=black!75, rounded corners=3pt, fill=white] (7.4, 0.4) rectangle (13.7, 3.45);
+    \node[font=\footnotesize\bfseries, anchor=west] at (7.75, 3.05) {Formulář závady (UC 07)};
+    \node[anchor=west] at (7.75, 2.55) {Typ závady: *};
+    \node[draw=gray!70, rounded corners=2pt, fill=gray!5, minimum width=5.2cm, anchor=west] at (7.75, 2.08) {Defekt pneumatiky $\downarrow$};
+    \node[anchor=west] at (7.75, 1.58) {Popis (nepovinné):};
+    \node[draw=gray!70, rounded corners=2pt, fill=gray!5, minimum width=5.2cm, anchor=west, text=gray] at (7.75, 1.15) {Doplňující informace...};
+    \node[draw, fill=red!12, rounded corners=2pt, font=\bfseries] at (10.55, 0.68) {Odeslat hlášení};
+\end{tikzpicture}
+}
+\caption{Detail aktivní jízdy, ukončení s platbou (UC 06) a formulář závady (UC 07)}
+\end{figure}
+
+\textbf{UC 06 – Ukončení výpůjčky a platba:} Zákazník zvolí cílovou stanici a klikne na \emph{„Ukončit jízdu a zaplatit“}. Systém ověří uzamčení kola, vypočítá cenu podle XML ceníku a případné slevy a strhne částku z uložené karty.\\
+\textbf{Alternativní průběh (UC 06):} Při zamítnutí platby bránou označí systém výpůjčku jako \emph{Neuhrazeno}, dočasně zablokuje účet a zobrazí tlačítko pro manuální úhradu dluhu a odblokování.\\
+\textbf{Sekvence (UC 06):}
+\begin{center}
+\begin{tikzpicture}[font=\scriptsize, >=Stealth, sbox/.style={draw=black!70, rounded corners=3pt, fill=gray!8, inner xsep=8pt, inner ysep=4pt}]
+    \node[sbox] (s1) at (0,0) {W4: Aktivní jízda};
+    \node[sbox] (s2) at (4.5,0) {W4b: Výpočet ceny a platba};
+    \node[sbox] (s3) at (9.8,0) {W4c: Potvrzení / Úhrada dluhu};
+    \draw[->, thick] (s1) -- (s2);
+    \draw[->, thick] (s2) -- (s3);
+\end{tikzpicture}
+\end{center}
+\emph{Při zamítnuté platbě se na W4c zobrazí červený banner s blokací účtu a možností manuální úhrady dluhu.}
+
+\medskip
+\noindent\textbf{UC 07 – Nahlášení defektu na kole:} Povinným údajem je typ závady (např. pneumatika, brzdy, řetěz, světla nebo jiné). Popis je nepovinný. Po odeslání systém změní stav kola na \emph{Mimo provoz}, bezplatně ukončí jízdu a předá událost dispečerovi.\\
+\textbf{Alternativní průběh (UC 07):} Není-li vybrán typ závady, formulář se neodešle, pole se zvýrazní a zobrazí se zpráva \emph{„Vyberte prosím typ závady“}.\\
+\textbf{Sekvence (UC 07):}
+\begin{center}
+\begin{tikzpicture}[font=\scriptsize, >=Stealth, sbox/.style={draw=black!70, rounded corners=3pt, fill=gray!8, inner xsep=8pt, inner ysep=4pt}]
+    \node[sbox] (s1) at (0,0) {W4: Aktivní jízda};
+    \node[sbox] (s2) at (4.2,0) {W5: Formulář závady};
+    \node[sbox] (s3) at (8.8,0) {W6: Potvrzení hlášení};
+    \draw[->, thick] (s1) -- (s2);
+    \draw[->, thick] (s2) -- (s3);
+\end{tikzpicture}
+\end{center}
+\emph{Nevyplněný typ závady vrátí zákazníka na W5 s validační chybou.}
+
+\subsubsection*{UC 21 – Tvorba slevové a promo akce}
+Manažer je přihlášen s rolí \texttt{Management} do webového portálu.\\
+\textbf{Obrazovka W7 – Formulář slevové akce (XML katalog)}
+\begin{figure}[H]
+\centering
+\resizebox{0.84\textwidth}{!}{%
+\begin{tikzpicture}[font=\scriptsize]
+    \draw[thick, rounded corners=4pt, fill=white] (0,0) rectangle (13.4, 3.6);
+    \fill[black!80, rounded corners=3pt] (0, 3.0) rectangle (13.4, 3.6);
+    \node[white, font=\footnotesize\bfseries, anchor=west] at (0.4, 3.3) {BikeShare – Portál Managementu (Nová slevová akce)};
+
+    \draw[draw=black!75, rounded corners=3pt, fill=gray!5] (0.5, 0.35) rectangle (12.9, 2.7);
+    \node[anchor=west] at (0.85, 2.3) {Název: [ Víkendová akce Poruba ] \qquad Sleva (\%): [ 25 ]};
+    \node[anchor=west] at (0.85, 1.75) {Platnost od: [ 2026-12-03 ] \qquad Platnost do: [ 2026-12-10 ]};
+    \node[anchor=west] at (0.85, 1.2) {Stanoviště: [x] Hlavní třída \quad [x] VŠB-TUO Kampus \quad [ ] Alšovo nám.};
+    \node[draw, fill=blue!12, rounded corners=2pt, font=\bfseries] at (10.4, 0.72) {Uložit kampaň do XML};
+\end{tikzpicture}
+}
+\caption{Formulář pro tvorbu slevové akce v XML katalogu (W7)}
+\end{figure}
+
+Systém ověří platnost časového rozsahu (\emph{Do $>$ Od}) a výši slevy; při neplatném datu zobrazí varování a zápis do \texttt{katalog.xml} přeruší.\\
+\textbf{Sekvence (UC 21):}
+\begin{center}
+\begin{tikzpicture}[font=\scriptsize, >=Stealth, sbox/.style={draw=black!70, rounded corners=3pt, fill=gray!8, inner xsep=8pt, inner ysep=4pt}]
+    \node[sbox] (s1) at (0,0) {W7: Formulář akce};
+    \node[sbox] (s2) at (4.6,0) {W8: Validace a zápis (XML)};
+    \node[sbox] (s3) at (9.6,0) {W9: Přehled aktivních akcí};
+    \draw[->, thick] (s1) -- (s2);
+    \draw[->, thick] (s2) -- (s3);
+\end{tikzpicture}
+\end{center}
+\emph{Neplatný časový rozsah zobrazí varování a vrátí manažera na W7 k opravě.}
+
+\subsection{Desktopová aplikace dispečera}
+
+\subsubsection*{UC 15 – Vytvoření a přiřazení servisního úkolu}
+Dispečer je přihlášen do desktopové aplikace a v systému je evidováno kolo se závadou.\\
+\textbf{Obrazovka D1 – Přehled porouchaných kol a výběr kola}
+\begin{figure}[H]
+\centering
+\resizebox{0.88\textwidth}{!}{%
+\begin{tikzpicture}[font=\scriptsize]
+    \draw[thick, rounded corners=4pt, fill=white] (0,0) rectangle (14.2, 4.4);
+    \fill[black!80, rounded corners=3pt] (0, 3.8) rectangle (14.2, 4.4);
+    \node[white, font=\footnotesize\bfseries, anchor=west] at (0.4, 4.1) {BikeControl – Dispečink};
+
+    \draw[draw=gray!70, fill=gray!5, rounded corners=2pt] (0.4, 0.4) rectangle (3.1, 3.5);
+    \node[font=\bfseries, anchor=west] at (0.55, 3.15) {MENU};
+    \node[anchor=west] at (0.55, 2.65) {Porouchaná kola};
+    \node[anchor=west] at (0.55, 2.15) {Servisní úkoly};
+    \node[anchor=west] at (0.55, 1.65) {Auditní log};
+
+    \draw[draw=gray!70, fill=gray!5, rounded corners=2pt] (3.35, 0.4) rectangle (9.5, 3.5);
+    \node[font=\bfseries] at (6.35, 3.15) {Přehled porouchaných kol};
+    \draw[gray!50] (3.4, 2.88) -- (9.3, 2.88);
+    \node[anchor=west] at (3.5, 2.45) {\textbf{B-042} \quad Hlavní třída \quad \textcolor{red!70!black}{MimoProvoz}};
+    \node[anchor=west] at (3.5, 1.9) {\textbf{B-031} \quad VŠB-TUO \qquad \textcolor{red!70!black}{MimoProvoz}};
+    \node[anchor=west, text=gray] at (3.5, 0.78) {Zobrazení kol ve stavu MimoProvoz};
+
+    \draw[draw=black!75, rounded corners=3pt, fill=white] (9.8, 0.4) rectangle (13.8, 3.5);
+    \node[font=\footnotesize\bfseries, anchor=west] at (10.1, 3.1) {Kolo č. B-042};
+    \node[anchor=west] at (10.1, 2.6) {Stanice: Hlavní třída};
+    \node[anchor=west] at (10.1, 2.15) {Závada: Defekt pneu};
+    \node[anchor=west, text=red!70!black] at (10.1, 1.7) {Stav: Mimo provoz};
+    \node[draw, fill=blue!12, rounded corners=2pt, font=\bfseries] at (11.8, 0.95) {Přiřadit úkol};
+\end{tikzpicture}
+}
+\caption{Navigační menu, přehled porouchaných kol a detail vybraného kola (D1)}
+\end{figure}
+
+\noindent\textbf{Obrazovka D2 – Formulář servisního úkolu}
+\begin{figure}[H]
+\centering
+\resizebox{0.84\textwidth}{!}{%
+\begin{tikzpicture}[font=\scriptsize]
+    \draw[thick, rounded corners=4pt, fill=white] (0,0) rectangle (13.4, 3.6);
+    \fill[black!80, rounded corners=3pt] (0, 3.0) rectangle (13.4, 3.6);
+    \node[white, font=\footnotesize\bfseries, anchor=west] at (0.4, 3.3) {BikeControl – Vytvoření servisního úkolu};
+
+    \draw[draw=black!75, rounded corners=3pt, fill=gray!5] (0.6, 0.35) rectangle (12.8, 2.7);
+    \node[font=\footnotesize\bfseries, anchor=west] at (1.0, 2.35) {Kolo B-042 \qquad Stanice: Hlavní třída \qquad Závada: Defekt pneumatiky};
+    \node[anchor=west] at (1.0, 1.8) {Technik: \qquad [ Jan Novák (0/5 úkolů) $\downarrow$ ]};
+    \node[anchor=west] at (1.0, 1.3) {Typ úkonu: \quad [ Oprava kola $\downarrow$ ]};
+    \node[anchor=west] at (1.0, 0.8) {Priorita: \qquad [ Vysoká $\downarrow$ ]};
+    \node[draw, fill=blue!12, rounded corners=2pt, font=\bfseries] at (10.6, 0.8) {Vytvořit úkol};
+\end{tikzpicture}
+}
+\caption{Formulář s předvyplněnými údaji kola, výběrem technika, úkonu a priority (D2)}
+\end{figure}
+
+Systém před uložením ověří vytížení technika. Po úspěšném uložení vznikne servisní úkol se stavem \emph{Nový} a zapíše se záznam do auditního logu.\\
+\textbf{Alternativní průběh:} Má-li technik pět nebo více nedokončených úkolů, systém uložení zablokuje a zobrazí \emph{„Technik je plně vytížen, vyberte prosím jiného“}. Dispečer zvolí jiného technika a formulář znovu odešle.\\
+\textbf{Sekvence:}
+\begin{center}
+\begin{tikzpicture}[font=\scriptsize, >=Stealth, sbox/.style={draw=black!70, rounded corners=3pt, fill=gray!8, inner xsep=8pt, inner ysep=4pt}]
+    \node[sbox] (s1) at (0,0) {D1: Výběr kola};
+    \node[sbox] (s2) at (4.2,0) {D2: Přiřazení technika};
+    \node[sbox] (s3) at (8.8,0) {D3: Potvrzení úkolu};
+    \draw[->, thick] (s1) -- (s2);
+    \draw[->, thick] (s2) -- (s3);
+\end{tikzpicture}
+\end{center}
+\emph{Při přetížení technika se uživatel vrátí na D2 a vybere jiného technika.}
+
+\subsection{Shrnutí}
+Návrh pokrývá vybrané případy užití ve webovém a desktopovém rozhraní. U každého jsou uvedeny hlavní obrazovky, jejich prvky, návaznost kroků a důležitý alternativní průběh. Webové rozhraní umožňuje zákazníkovi vypůjčit kolo, ukončit jízdu s platbou i nahlásit závadu a managementu tvořit slevové akce. Desktopová aplikace umožňuje dispečerovi vybrat porouchané kolo a přiřadit servisní úkol technikovi.
+
+\clearpage
+
+% =========================================================================
+% ARTEFAKT 5 – NÁVRH DOMÉNOVÉHO MODELU
+% =========================================================================
+\section{Artefakt 5: Návrh doménového modelu}
+
+Systém dodržuje \textbf{třívrstvou architekturu} s principem \textbf{Dependency Inversion}: prezentační vrstva (\texttt{BikeShare.Web}, \texttt{BikeShare.WinForms}) volá aplikační služby v Business vrstvě (\texttt{BikeShare.Domain}) a vyměňuje si lehké DTO objekty; Business vrstva nese bohatý doménový model a definuje rozhraní směrem k Datové vrstvě (\texttt{BikeShare.Data}), která je implementuje pro SQLite a XML.
+
+\subsection{Statický diagram tříd Business vrstvy (BL)}
+\begin{figure}[htbp]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}
+\node[umlservice] (authSvc) at (0, 0) {\textbf{<<service>> AuthService}
+\nodepart{second}
++ Prihlasit(email, heslo): UserContext?
+};
+\node[umlservice] (vypSvc) at (6.8, 0) {\textbf{<<service>> VypujckaService}
+\nodepart{second}
++ ZiskejPrehledStanovist(): List<DTO>\\
++ VytvoritVypujcku(u, stId): Result\\
++ UkoncitVypujcku(u, vId, stId): Result\\
++ NahlasitDefekt(u, vId, typ): Ukol\\
++ UhraditDluhAOdblokovat(u): Money
+};
+\node[umlservice] (servSvc) at (13.6, 0) {\textbf{<<service>> ServisService}
+\nodepart{second}
++ ZiskejPorouchanaKola(u): List<Kolo>\\
++ ZiskejTechnikySVytizenim(u): List<DTO>\\
++ VytvoritAPriraditUkol(...): Ukol
+};
+\node[umlservice] (slevaSvc) at (20.4, 0) {\textbf{<<service>> SlevaService}
+\nodepart{second}
++ ZiskejAktivniCenik(): Cenik\\
++ ZiskejVsechnyAkce(): List<Akce>\\
++ VytvoritSlevovouAkci(...): Akce
+};
+
+\node[umlclass] (base) at (0, -4.4) {\textbf{\textit{BaseEntity}}
+\nodepart{second}
+- id: int\\
+- createdAt: DateTime\\
+- updatedAt: DateTime
+\nodepart{third}
++ SetId(id: int): void\\
++ MarkUpdated(): void
+};
+\node[umlclass] (money) at (6.8, -4.4) {\textbf{<<value object>> Money}
+\nodepart{second}
+- amount: decimal\\
+- currency: string
+\nodepart{third}
++ Add(other: Money): Money\\
++ Multiply(factor: decimal): Money\\
++ ApplyPercentageDiscount(\%): Money
+};
+\node[umlinterface] (pricing) at (13.6, -4.4) {\textbf{<<interface>> IPricingStrategy}
+\nodepart{second}
++ Calculate(min, rate, disc): Money
+};
+\node[umlinterface] (disc) at (20.4, -4.4) {\textbf{<<interface>> IDiscountPolicy}
+\nodepart{second}
++ Apply(basePrice: Money): Money\\
+\textit{(NoDiscountPolicy, PercentageDiscount)}
+};
+
+\node[umlclass] (zakaznik) at (0, -9.2) {\textbf{Zakaznik}
+\nodepart{second}
+- jmeno: string\\
+- email: string\\
+- passwordHash: string\\
+- passwordSalt: string\\
+- jeZablokovan: bool
+\nodepart{third}
++ Zablokovat(): void\\
++ Odblokovat(): void\\
++ ZiskejPlatnouKartu(): Metoda?
+};
+\node[umlclass] (vypujcka) at (6.8, -9.2) {\textbf{Vypujcka}
+\nodepart{second}
+- casStart: DateTime\\
+- casKonec: DateTime?\\
+- cena: Money\\
+- stav: StavVypujcky\\
+- cenikId: int\\
+- slevovaAkceId: int?
+\nodepart{third}
++ VypocitejDelkuVMinutach(k): int\\
++ UkoncitUspesne(...): void\\
++ UkoncitJakoNeuhrazenou(...): void\\
++ UhraditDluh(): void
+};
+\node[umlclass] (kolo) at (13.6, -9.2) {\textbf{Kolo}
+\nodepart{second}
+- kodKola: string\\
+- macAdresaZamku: string\\
+- stav: StavKola\\
+- stanovisteId: int?
+\nodepart{third}
++ Vypujcit(): void\\
++ VratitNaStanoviste(stId): void\\
++ OznacitJakoPorouchane(): void\\
++ AktivovatPoOprave(stId): void
+};
+\node[umlclass] (stanoviste) at (20.4, -9.2) {\textbf{Stanoviste}
+\nodepart{second}
+- nazev: string\\
+- kapacita: int\\
+- adresa: string\\
+- lat: double\\
+- lon: double
+\nodepart{third}
++ VypocitejVzdalenostKm(jine): double
+};
+
+\node[umlclass] (metoda) at (0, -15.2) {\textbf{PlatebniMetoda}
+\nodepart{second}
+- zakaznikId: int\\
+- typ: string\\
+- tokenBrany: string\\
+- posledniCislice: string\\
+- jePlatna: bool
+\nodepart{third}
++ Popis: string
+};
+\node[umlclass] (platba) at (6.8, -15.2) {\textbf{Platba}
+\nodepart{second}
+- vypujckaId: int\\
+- platebniMetodaId: int\\
+- castka: Money\\
+- cas: DateTime\\
+- vysledek: VysledekPlatby\\
+- referenceBrany: string
+\nodepart{third}
+\textit{(záznam platební transakce)}
+};
+\node[umlclass] (ukol) at (13.6, -15.2) {\textbf{ServisniUkol}
+\nodepart{second}
+- koloId: int\\
+- technikId: int?\\
+- typZavady: string\\
+- priorita: PrioritaUkolu\\
+- stav: StavUkolu
+\nodepart{third}
++ PriraditTechnikovi(tId, p): void\\
++ Dokoncit(): void
+};
+\node[umlclass] (zam) at (20.4, -15.2) {\textbf{Zamestnanec}
+\nodepart{second}
+- jmeno: string\\
+- email: string\\
+- passwordHash: string\\
+- passwordSalt: string\\
+- role: RoleUzivatele
+\nodepart{third}
+\textit{(Dispečer, Technik, Management)}
+};
+
+\node[umlclass] (cenik) at (3.4, -20.2) {\textbf{Cenik (XML)}
+\nodepart{second}
+- id: int\\
+- nazev: string\\
+- cenaZaMinutu: Money\\
+- platnostOd: DateTime\\
+- platnostDo: DateTime
+\nodepart{third}
++ JePlatny(cas: DateTime): bool
+};
+\node[umlclass] (sleva) at (10.2, -20.2) {\textbf{SlevovaAkce (XML)}
+\nodepart{second}
+- id: int\\
+- nazev: string\\
+- slevaProcent: decimal\\
+- platnostOd: DateTime\\
+- platnostDo: DateTime\\
+- stanovisteIds: List<int>
+\nodepart{third}
++ Validate(): void\\
++ PlatiPro(stId, cas): bool
+};
+\node[umlinterface] (obs) at (17.0, -20.2) {\textbf{<<interface>> IBikeDefectObserver}
+\nodepart{second}
++ OnDefectReported(ev): void
+};
+
+\node[umlinterface] (iuow) at (0, -25.8) {\textbf{<<interface>> IUnitOfWork}
+\nodepart{second}
++ Repozitáře (Zakaznici, Kola, ...)\\
++ BeginTransaction() / Commit()\\
++ Rollback()
+};
+\node[umlinterface] (ixml) at (6.8, -25.8) {\textbf{<<interface>> IXmlCatalogRepository}
+\nodepart{second}
++ GetActiveCenik(cas): Cenik\\
++ FindActiveDiscount(st, cas): Akce?\\
++ AddSlevovaAkce(akce): void
+};
+\node[umlinterface] (igw) at (13.6, -25.8) {\textbf{<<interface>> IPlatebniBranaGateway}
+\nodepart{second}
++ OveritKartu(token): bool\\
++ StrhnoutCastku(tok, cena, fail)
+};
+\node[umlinterface] (izamek) at (20.4, -25.8) {\textbf{<<interface>> IZamekGateway}
+\nodepart{second}
++ OdemknoutKolo(mac): bool\\
++ OveritUzamceni(mac): bool
+};
+
+\draw[thick] (zakaznik.north) -- (0, -8.4);
+\draw[thick] (vypujcka.north) -- (6.8, -8.4);
+\draw[thick] (kolo.north) -- (13.6, -8.4);
+\draw[thick] (stanoviste.north) -- (20.4, -8.4);
+\draw[thick] (0, -8.4) -- (20.4, -8.4);
+\draw[inherit] (0, -8.4) -- (base.south);
+
+\draw[comp] (zakaznik.south) -- node[right, font=\scriptsize]{1..*} (metoda.north);
+\draw[assoc] (zakaznik.east) -- node[above, font=\scriptsize]{1 \quad 0..*} (vypujcka.west);
+\draw[assoc] (vypujcka.east) -- node[above, font=\scriptsize]{0..* \quad 1} (kolo.west);
+\draw[aggr] (stanoviste.west) -- node[above, font=\scriptsize]{0..1 \quad 0..*} (kolo.east);
+\draw[comp] (vypujcka.south) -- node[right, font=\scriptsize]{0..*} (platba.north);
+\draw[assoc] (metoda.east) -- node[above, font=\scriptsize]{1 \quad 0..*} (platba.west);
+\draw[assoc] (kolo.south) -- node[right, font=\scriptsize]{0..*} (ukol.north);
+\draw[assoc] (ukol.east) -- node[above, font=\scriptsize]{0..* \quad 0..1} (zam.west);
+\draw[dep] (pricing.east) -- (disc.west);
+\draw[dep] (vypSvc.south) -- (6.8, -3.7) -- (13.6, -3.7) -- (pricing.north);
+
+\begin{pgfonlayer}{background}
+    \node[draw=orange!70, dashed, thick, rounded corners, inner xsep=14pt, inner ysep=14pt, fit=(authSvc)(vypSvc)(servSvc)(slevaSvc)] (svcBox) {};
+    \node[font=\small\bfseries, text=orange!70!black, anchor=south west, yshift=4pt] at (svcBox.north west) {Hranice směrem k UI (Service Layer)};
+    \node[draw=teal!70, dashed, thick, rounded corners, inner xsep=14pt, inner ysep=14pt, fit=(iuow)(ixml)(igw)(izamek)] (dalBox) {};
+    \node[font=\small\bfseries, text=teal!70!black, anchor=north west, yshift=-4pt] at (dalBox.south west) {Hranice směrem k DAL (Dependency Inversion Interfaces)};
+\end{pgfonlayer}
+\end{tikzpicture}
+}
+\caption{Detailní statický diagram tříd Business vrstvy (\texttt{BikeShare.Domain})}
+\label{fig:bl-class}
+\end{figure}
+
+\clearpage
+\subsection{Samostatný diagram tříd Datové vrstvy (DAL)}
+\begin{figure}[htbp]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}
+\node[umlinterface] (iuow) at (0, 0) {\textbf{<<interface>> IUnitOfWork}
+\nodepart{second}
++ BeginTransaction() / Commit()\\
++ Rollback()
+};
+\node[umlinterface] (ixml) at (6.6, 0) {\textbf{<<interface>> IXmlCatalogRepository}
+\nodepart{second}
++ GetActiveCenik() / GetSlevoveAkce()\\
++ AddSlevovaAkce(akce)
+};
+\node[umlinterface] (igw) at (13.2, 0) {\textbf{<<interface>> Brány (Gateways)}
+\nodepart{second}
+IPlatebniBranaGateway\\
+IZamekGateway
+};
+\node[umlinterface] (iobs) at (19.8, 0) {\textbf{<<interface>> IBikeDefectObserver}
+\nodepart{second}
++ OnDefectReported(ev): void
+};
+
+\node[umldal] (uow) at (0, -3.4) {\textbf{SqliteUnitOfWork}
+\nodepart{second}
+- connection: SqliteConnection\\
+- transaction: SqliteTransaction?\\
+- identityMap: IdentityMap\\
++ Commit() / Rollback() / Dispose()
+};
+\node[umldal] (xmlrepo) at (6.6, -3.4) {\textbf{XmlCatalogRepository}
+\nodepart{second}
+- xmlPath: string (katalog.xml)\\
+- mutex: Mutex\\
++ GetCeniky() / GetSlevoveAkce()\\
++ AddSlevovaAkce(akce)
+};
+\node[umldal] (stub) at (13.2, -3.4) {\textbf{Externí brány (Service Stubs)}
+\nodepart{second}
+SimulovanaPlatebniBranaStub\\
++ OveritKartu() / StrhnoutCastku()\\
+SimulovanyZamekGateway\\
++ OdemknoutKolo() / OveritUzamceni()
+};
+\node[umldal] (obs) at (19.8, -3.4) {\textbf{DispatchDefectObserver}
+\nodepart{second}
+- logger: IAppLogger\\
++ OnDefectReported(ev): void
+};
+
+\node[umldal] (idmap) at (0, -7.8) {\textbf{IdentityMap}
+\nodepart{second}
+- cache: Dictionary<(Type,int),obj>\\
++ Get<T>(id: int): T?\\
++ Add<T>(id: int, entity: T): void
+};
+\node[umldal] (repos) at (6.6, -7.8) {\textbf{Sqlite*Repository (Mappers)}
+\nodepart{second}
+SqliteZakaznikRepository (+ LazyLoad)\\
+SqliteStanovisteRepository (+ LazyLoad)\\
+SqliteKolo / Vypujcka (+ LazyLoad)\\
+SqlitePlatba / ServisniUkol / AuditLog
+};
+\node[umldal] (dbinit) at (13.2, -7.8) {\textbf{DatabaseInitializer}
+\nodepart{second}
++ InitializeAndSeed(connStr): void\\
+\textit{(Mutex + WAL + PK/FK schéma + seed)}
+};
+\node[umldal] (logger) at (19.8, -7.8) {\textbf{<<singleton>> AppLogger}
+\nodepart{second}
+- instance: Lazy<AppLogger>\\
++ Instance: AppLogger\\
++ LogInfo() / LogError()
+};
+
+\draw[realize] (uow.north) -- (iuow.south);
+\draw[realize] (xmlrepo.north) -- (ixml.south);
+\draw[realize] (stub.north) -- (igw.south);
+\draw[realize] (obs.north) -- (iobs.south);
+\draw[comp] (uow.south) -- (idmap.north);
+\draw[comp] (uow.south) -- (0, -6.9) -- (6.6, -6.9) -- (repos.north);
+\draw[dep] (repos.west) -- (idmap.east);
+\draw[dep] (obs.south) -- (logger.north);
+\end{tikzpicture}
+}
+\caption{Diagram tříd Datové a infrastrukturní vrstvy (\texttt{BikeShare.Data})}
+\label{fig:dal-class}
+\end{figure}
+
+\subsection{Popis odpovědnosti tříd}
+\begin{longtable}{>{\ttfamily\bfseries\footnotesize}p{5.2cm} p{2.3cm} p{8.0cm}}
+\toprule
+\textrm{\textbf{Třída / Rozhraní}} & \textbf{Vrstva} & \textbf{Úkol a odpovědnost} \\
+\midrule
+\endhead
+BaseEntity & BL (Common) & Společný abstraktní předek doménových entit (\emph{Layer Supertype}) – \texttt{Id}, \texttt{CreatedAt}, \texttt{UpdatedAt}, \texttt{MarkUpdated()}. \\
+Money & BL (Common) & Neměnný \emph{Value Object} (\texttt{decimal} + měna) pro bezpečné cenové výpočty. \\
+Zakaznik, PlatebniMetoda & BL (Entita) & Účet zákazníka, hash/sůl hesla, blokace při dluhu a \emph{Lazy Load} platebních metod. \\
+Stanoviste, Kolo & BL (Entita) & Parkovací stanice (výpočet vzdálenosti) a kolo s řízenými přechody stavu. \\
+Vypujcka, Platba & BL (Entita) & Jízda (\emph{Lazy Load} kola a zákazníka), délka, ukončení, úhrada dluhu a záznam platby. \\
+ServisniUkol, Zamestnanec & BL (Entita) & Evidence poruch, priorita, přiřazení technikovi a role zaměstnanců (RBAC). \\
+Cenik, SlevovaAkce & BL (XML) & Katalogové entity v XML; validace rozsahu slevy a časové platnosti. \\
+AuditLog & BL (Entita) & Neměnný audit kritických operací (uživatel, role, akce, detail). \\
+IPricingStrategy, NoDiscountPolicy & BL (Pricing) & \emph{Strategy} pro výpočet ceny a \emph{Special Case} pro výpůjčky bez slevy. \\
+PasswordHasher & BL (Security) & Generování kryptografické soli a ověřování hashe hesla (SHA-1 + salt). \\
+AuthService, VypujckaService & BL (Service) & Autentizace a realizace UC~05, UC~06, UC~07 a odblokování účtu (vrací DTO). \\
+ServisService, SlevaService & BL (Service) & Realizace UC~15 (limit 5 úkolů) a UC~21 (zápis do XML) s RBAC kontrolou. \\
+SqliteUnitOfWork, IdentityMap & DAL (SQLite) & Transakce (\texttt{Commit}/\texttt{Rollback}) a sdílená cache instancí v rámci UoW. \\
+Sqlite*Repository & DAL (SQLite) & \emph{Data Mapper + Repository} s výhradně parametrizovanými SQL dotazy. \\
+XmlCatalogRepository & DAL (XML) & Atomické čtení a zápis ceníků a slevových akcí do \texttt{data/katalog.xml}. \\
+SimulovanaPlatebniBranaStub, SimulovanyZamekGateway & DAL (Gateway) & \emph{Service Stub} implementace rozhraní \texttt{IPlatebniBranaGateway} a \texttt{IZamekGateway}. \\
+DispatchDefectObserver, AppLogger & DAL (GoF) & \emph{Observer} upozornění dispečinku při defektu a \emph{Singleton} technický logger. \\
+\bottomrule
+\end{longtable}
+
+\clearpage
+\subsection{Sekvenční diagramy pro UC 05 a UC 06}
+\begin{figure}[htbp]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[font=\scriptsize, >=Stealth]
+    \node[draw, fill=blue!8, minimum width=2.8cm, minimum height=0.8cm] (ui) at (0,0) {\textbf{:BikeShare.Web}};
+    \node[draw, fill=orange!10, minimum width=3.0cm, minimum height=0.8cm] (svc) at (4.6,0) {\textbf{:VypujckaService}};
+    \node[draw, fill=purple!8, minimum width=3.0cm, minimum height=0.8cm] (uow) at (9.6,0) {\textbf{:SqliteUnitOfWork}};
+    \node[draw, fill=teal!8, minimum width=3.2cm, minimum height=0.8cm] (gw) at (14.6,0) {\textbf{:PlatebniBrana / Zamek}};
+    \node[draw, fill=green!8, minimum width=2.6cm, minimum height=0.8cm] (xml) at (19.2,0) {\textbf{:XmlCatalog}};
+    \foreach \x in {0, 4.6, 9.6, 14.6, 19.2} \draw[dashed, gray] (\x,-0.4) -- (\x,-12.2);
+
+    \draw[->, thick] (0,-1.1) -- node[above, fill=white, inner sep=2pt]{VytvoritVypujcku(user, stId)} (4.6,-1.1);
+    \draw[->, thick] (4.6,-2.0) -- node[above, fill=white, inner sep=2pt]{GetFirstAvailableAtStation(stId)} (9.6,-2.0);
+    \draw[->, dashed, thick] (9.6,-2.8) -- node[above, fill=white, inner sep=2pt]{kolo / null} (4.6,-2.8);
+
+    \draw[thick, draw=black!75] (-1.2,-3.4) rectangle (20.8,-11.7);
+    \node[draw, fill=gray!15, anchor=north west, font=\scriptsize\bfseries] at (-1.2,-3.4) {alt [kolo == null]};
+    \draw[->, thick] (4.6,-4.4) -- node[above, fill=white, inner sep=2pt]{GetAll() stanic + vzdálenost $\le 2$ km} (9.6,-4.4);
+    \draw[->, dashed, thick] (4.6,-5.2) -- node[above, fill=white, inner sep=2pt]{Nedostatek kol + doporučená stanice} (0,-5.2);
+
+    \draw[dashed, thick] (-1.2,-5.8) -- (20.8,-5.8);
+    \node[anchor=north west, fill=white, font=\scriptsize\bfseries] at (-1.0,-5.9) {[kolo nalezeno]};
+    \draw[->, thick] (4.6,-6.9) -- node[above, fill=white, inner sep=2pt]{OveritKartu(token)} (14.6,-6.9);
+    \draw[->, dashed, thick] (14.6,-7.6) -- node[above, fill=white, inner sep=2pt]{true} (4.6,-7.6);
+    \draw[->, thick] (4.6,-8.4) -- node[above, fill=white, inner sep=2pt]{GetActiveCenik(now)} (19.2,-8.4);
+    \draw[->, dashed, thick] (19.2,-9.1) -- node[above, fill=white, inner sep=2pt]{cenik} (4.6,-9.1);
+    \draw[->, thick] (4.6,-9.9) -- node[above, fill=white, inner sep=2pt]{BeginTx(), Kolo.Vypujcit(), Add(vypujcka, audit)} (9.6,-9.9);
+    \draw[->, thick] (4.6,-10.6) -- node[above, fill=white, inner sep=2pt]{OdemknoutKolo(mac)} (14.6,-10.6);
+    \draw[->, thick] (4.6,-11.2) -- node[above, fill=white, inner sep=2pt]{Commit()} (9.6,-11.2);
+    \draw[->, dashed, thick] (4.6,-11.5) -- node[below, fill=white, inner sep=2pt]{Výpůjčka zahájena (kód kola)} (0,-11.5);
+\end{tikzpicture}
+}
+\caption{Sekvenční diagram pro UC 05 – Vytvoření výpůjčky kola}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[font=\scriptsize, >=Stealth]
+    \node[draw, fill=blue!8, minimum width=2.8cm, minimum height=0.8cm] (ui) at (0,0) {\textbf{:BikeShare.Web}};
+    \node[draw, fill=orange!10, minimum width=3.0cm, minimum height=0.8cm] (svc) at (4.6,0) {\textbf{:VypujckaService}};
+    \node[draw, fill=green!8, minimum width=2.8cm, minimum height=0.8cm] (xml) at (9.4,0) {\textbf{:XmlCatalog}};
+    \node[draw, fill=yellow!15, minimum width=3.0cm, minimum height=0.8cm] (prc) at (14.2,0) {\textbf{:PricingStrategy}};
+    \node[draw, fill=purple!8, minimum width=3.2cm, minimum height=0.8cm] (uow) at (19.2,0) {\textbf{:Brana / UnitOfWork}};
+    \foreach \x in {0, 4.6, 9.4, 14.2, 19.2} \draw[dashed, gray] (\x,-0.4) -- (\x,-11.8);
+
+    \draw[->, thick] (0,-1.1) -- node[above, fill=white, inner sep=2pt]{UkoncitVypujcku(user, vId, stId)} (4.6,-1.1);
+    \draw[->, thick] (4.6,-1.9) -- node[above, fill=white, inner sep=2pt]{OveritUzamceni(mac)} (19.2,-1.9);
+    \draw[->, thick] (4.6,-2.7) -- node[above, fill=white, inner sep=2pt]{GetActiveCenik() + FindActiveDiscount()} (9.4,-2.7);
+    \draw[->, dashed, thick] (9.4,-3.4) -- node[above, fill=white, inner sep=2pt]{cenik, sleva (nebo NoDiscount)} (4.6,-3.4);
+    \draw[->, thick] (4.6,-4.2) -- node[above, fill=white, inner sep=2pt]{Calculate(minuty, sazba, discountPolicy)} (14.2,-4.2);
+    \draw[->, dashed, thick] (14.2,-4.9) -- node[above, fill=white, inner sep=2pt]{vyslednaCena : Money} (4.6,-4.9);
+    \draw[->, thick] (4.6,-5.7) -- node[above, fill=white, inner sep=2pt]{StrhnoutCastku(token, vyslednaCena)} (19.2,-5.7);
+    \draw[->, dashed, thick] (19.2,-6.4) -- node[above, fill=white, inner sep=2pt]{PaymentGatewayResult} (4.6,-6.4);
+
+    \draw[thick, draw=black!75] (-1.2,-6.9) rectangle (21.0,-11.5);
+    \node[draw, fill=gray!15, anchor=north west, font=\scriptsize\bfseries] at (-1.2,-6.9) {alt [platba schválena]};
+    \draw[->, thick] (4.6,-8.0) -- node[above, fill=white, inner sep=2pt]{BeginTx(), Kolo.Vratit(), Stav=Dokonceno, Add(Platba), Commit()} (19.2,-8.0);
+    \draw[->, dashed, thick] (4.6,-8.8) -- node[above, fill=white, inner sep=2pt]{Potvrzení o zaplacení a shrnutí jízdy} (0,-8.8);
+
+    \draw[dashed, thick] (-1.2,-9.3) -- (21.0,-9.3);
+    \node[anchor=north west, fill=white, font=\scriptsize\bfseries] at (-1.0,-9.4) {[platba zamítnuta]};
+    \draw[->, thick] (4.6,-10.4) -- node[above, fill=white, inner sep=2pt]{BeginTx(), Kolo.Vratit(), Stav=Neuhrazeno, Add(Platba), Zablokovat(), Commit()} (19.2,-10.4);
+    \draw[->, dashed, thick] (4.6,-11.1) -- node[above, fill=white, inner sep=2pt]{Hlášení o selhání platby a blokaci účtu} (0,-11.1);
+\end{tikzpicture}
+}
+\caption{Sekvenční diagram pro UC 06 – Ukončení výpůjčky a platba}
+\end{figure}
+
+\subsection{Přehled použitých návrhových vzorů}
+\begin{table}[htbp]
+\centering
+\footnotesize
+\begin{tabular}{p{3.9cm} p{2.3cm} p{9.1cm}}
+\toprule
+\textbf{Návrhový vzor} & \textbf{Kategorie} & \textbf{Konkrétní realizace v systému} \\
+\midrule
+Domain Model & EA (BL) & Bohaté entity (\texttt{Kolo}, \texttt{Vypujcka}, \texttt{ServisniUkol}, \texttt{SlevovaAkce}) zapouzdřují stav i pravidla. \\
+Service Layer + DTO & EA (BL) & Služby \texttt{VypujckaService}, \texttt{ServisService}, \texttt{SlevaService}, \texttt{AuthService} vracejí lehké DTO. \\
+Layer Supertype & EA (BL) & Abstraktní třída \texttt{BaseEntity} sdílí \texttt{Id}, \texttt{CreatedAt}, \texttt{UpdatedAt}. \\
+Value Object & EA (BL) & Neměnná třída \texttt{Money} (\texttt{decimal} + měna) s porovnáním podle hodnoty. \\
+Special Case & EA (BL) & \texttt{NoDiscountPolicy} nahrazuje \texttt{null} u výpůjček bez aktivní slevy. \\
+Data Mapper + Repository & EA (DAL) & \texttt{Sqlite*Repository} a \texttt{XmlCatalogRepository} oddělují doménu od SQL/XML. \\
+Unit of Work, Identity Map & EA (DAL) & \texttt{SqliteUnitOfWork} (transakce) a \texttt{IdentityMap} (cache entit v rámci UoW). \\
+Lazy Load & EA (DAL/BL) & Odložené načítání \texttt{Zakaznik.PlatebniMetody}, \texttt{Stanoviste.Kola}, \texttt{Vypujcka.Kolo}. \\
+Identity Field, FK, Embedded Value & EA (DAL) & PK \texttt{Id}, relační FK (\texttt{PRAGMA foreign\_keys = ON}), \texttt{Money} jako dva sloupce. \\
+Gateway + Service Stub & EA (DAL) & \texttt{IPlatebniBranaGateway} + \texttt{SimulovanaPlatebniBranaStub}, \texttt{IZamekGateway}. \\
+Strategy, Observer, Singleton & GoF & \texttt{IPricingStrategy}, \texttt{IBikeDefectObserver} (\texttt{DispatchDefectObserver}), \texttt{AppLogger.Instance}. \\
+RBAC, Hash+Salt, Param. SQL & Bezpečnost & Kontrola rolí v BL, SHA-1 + sůl, parametrizované SQL dotazy, \texttt{AuditLog}. \\
+\bottomrule
+\end{tabular}
+\caption{Souhrn návrhových vzorů použitých v implementaci}
+\end{table}
+
+\clearpage
+
+% =========================================================================
+% ARTEFAKT 6 – POPIS ARCHITEKTURY SYSTÉMU
+% =========================================================================
+\section{Artefakt 6: Popis architektury systému}
+
+\subsection{Diagram komponent (UML 2.x)}
+\begin{figure}[htbp]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    comp/.style={rectangle, draw=black!80, thick, fill=blue!6, minimum width=4.8cm, minimum height=1.7cm, align=center, font=\footnotesize},
+    dbcomp/.style={cylinder, shape border rotate=90, draw=black!80, thick, fill=orange!10, minimum width=3.8cm, minimum height=1.5cm, aspect=0.22, align=center, font=\footnotesize},
+    filecomp/.style={rectangle, draw=black!80, thick, fill=green!8, minimum width=3.8cm, minimum height=1.35cm, align=center, font=\footnotesize},
+    layerbox/.style={draw=black!55, dashed, thick, rounded corners, inner xsep=16pt, inner ysep=16pt}
+]
+\node[comp] (web) at (4.0, 11.4) {<<component>>\\[2pt]\textbf{BikeShare.Web}\\{\scriptsize (ASP.NET Core – Zákazník, Management)}};
+\node[comp] (win) at (13.0, 11.4) {<<component>>\\[2pt]\textbf{BikeShare.WinForms}\\{\scriptsize (Windows Forms – Dispečer)}};
+
+\node[comp, fill=orange!7] (vyp) at (2.2, 5.8) {<<component>>\\[2pt]\textbf{Modul výpůjček}\\{\scriptsize VypujckaService, Pricing}\\{\scriptsize (UC 05, UC 06, UC 07)}};
+\node[comp, fill=orange!7] (auth) at (8.5, 5.8) {<<component>>\\[2pt]\textbf{Autentizace \& Slevy}\\{\scriptsize AuthService, SlevaService}\\{\scriptsize (RBAC, Hash+Salt, UC 21)}};
+\node[comp, fill=orange!7] (serv) at (14.8, 5.8) {<<component>>\\[2pt]\textbf{Modul servisu}\\{\scriptsize ServisService}\\{\scriptsize (UC 15, limit 5 úkolů)}};
+
+\node[comp, fill=purple!6] (sqlDal) at (2.2, 0.2) {<<component>>\\[2pt]\textbf{SQLite Data Access}\\{\scriptsize SqliteUnitOfWork, IdentityMap}\\{\scriptsize Sqlite*Repository (ADO.NET)}};
+\node[comp, fill=purple!6] (xmlDal) at (8.5, 0.2) {<<component>>\\[2pt]\textbf{XML Katalog Access}\\{\scriptsize XmlCatalogRepository}\\{\scriptsize (System.Xml.Linq)}};
+\node[comp, fill=purple!6] (gwDal) at (14.8, 0.2) {<<component>>\\[2pt]\textbf{Externí brány \& Log}\\{\scriptsize PlatebniBranaStub, ZamekGateway}\\{\scriptsize DispatchObserver, AppLogger}};
+
+\node[dbcomp] (db) at (2.2, -3.4) {<<database>>\\\textbf{bikeshare.db}\\{\scriptsize (SQLite)}};
+\node[filecomp] (xml) at (8.5, -3.4) {<<artifact>>\\\textbf{katalog.xml}\\{\scriptsize (Ceníky \& Slevy)}};
+\node[filecomp, fill=gray!10] (log) at (14.8, -3.4) {<<artifact>>\\\textbf{bikeshare.log}\\{\scriptsize (Technický log)}};
+
+\begin{pgfonlayer}{background}
+    \node[layerbox, fit=(web)(win)] (uiBox) {};
+    \node[font=\small\bfseries, anchor=south west, yshift=4pt] at (uiBox.north west) {Prezentační vrstva (UI)};
+    \node[layerbox, fit=(vyp)(auth)(serv)] (blBox) {};
+    \node[font=\small\bfseries, anchor=south west, yshift=4pt] at (blBox.north west) {Business vrstva (BikeShare.Domain)};
+    \node[layerbox, fit=(sqlDal)(xmlDal)(gwDal)] (dalBox) {};
+    \node[font=\small\bfseries, anchor=south west, yshift=4pt] at (dalBox.north west) {Datová a infrastrukturní vrstva (BikeShare.Data)};
+\end{pgfonlayer}
+
+\draw[thick] (3.0, 10.55) -- (3.0, 9.2) -- (2.2, 9.2) -- (2.2, 8.66);
+\draw[thick] (2.04, 8.50) arc[start angle=180, end angle=360, radius=0.16];
+\draw[thick] (2.2, 8.34) -- (2.2, 6.65);
+\draw[thick, fill=white] (2.2, 8.46) circle (0.11);
+\node[left, font=\scriptsize, fill=white, inner sep=1pt] at (1.9, 8.48) {\texttt{IVypujckaAPI}};
+
+\draw[thick] (5.0, 10.55) -- (5.0, 9.2) -- (8.0, 9.2) -- (8.0, 8.66);
+\draw[thick] (7.84, 8.50) arc[start angle=180, end angle=360, radius=0.16];
+\draw[thick] (8.0, 8.34) -- (8.0, 6.65);
+\draw[thick, fill=white] (8.0, 8.46) circle (0.11);
+\node[left, font=\scriptsize, fill=white, inner sep=1pt] at (7.7, 8.48) {\texttt{IAuth/ISlevaAPI}};
+
+\draw[thick] (12.0, 10.55) -- (12.0, 9.2) -- (9.0, 9.2) -- (9.0, 8.66);
+\draw[thick] (8.84, 8.50) arc[start angle=180, end angle=360, radius=0.16];
+\draw[thick] (9.0, 8.34) -- (9.0, 6.65);
+\draw[thick, fill=white] (9.0, 8.46) circle (0.11);
+
+\draw[thick] (14.0, 10.55) -- (14.0, 9.2) -- (14.8, 9.2) -- (14.8, 8.66);
+\draw[thick] (14.64, 8.50) arc[start angle=180, end angle=360, radius=0.16];
+\draw[thick] (14.8, 8.34) -- (14.8, 6.65);
+\draw[thick, fill=white] (14.8, 8.46) circle (0.11);
+\node[right, font=\scriptsize, fill=white, inner sep=1pt] at (15.1, 8.48) {\texttt{IServisAPI}};
+
+\draw[thick] (1.6, 4.95) -- (1.6, 3.6) -- (2.2, 3.6) -- (2.2, 3.06);
+\draw[thick] (7.6, 4.95) -- (7.6, 3.85) -- (2.2, 3.85) -- (2.2, 3.06);
+\draw[thick] (13.8, 4.95) -- (13.8, 4.1) -- (2.2, 4.1) -- (2.2, 3.06);
+\draw[thick] (2.04, 2.90) arc[start angle=180, end angle=360, radius=0.16];
+\draw[thick] (2.2, 2.74) -- (2.2, 1.05);
+\draw[thick, fill=white] (2.2, 2.86) circle (0.11);
+\node[left, font=\scriptsize, fill=white, inner sep=1pt] at (1.9, 2.88) {\texttt{IUnitOfWork}};
+
+\draw[thick] (2.4, 4.95) -- (2.4, 3.45) -- (8.5, 3.45) -- (8.5, 3.06);
+\draw[thick] (8.5, 4.95) -- (8.5, 3.06);
+\draw[thick] (8.34, 2.90) arc[start angle=180, end angle=360, radius=0.16];
+\draw[thick] (8.5, 2.74) -- (8.5, 1.05);
+\draw[thick, fill=white] (8.5, 2.86) circle (0.11);
+\node[right, font=\scriptsize, fill=white, inner sep=1pt] at (8.8, 2.88) {\texttt{IXmlCatalogRepository}};
+
+\draw[thick] (3.2, 4.95) -- (3.2, 3.25) -- (14.8, 3.25) -- (14.8, 3.06);
+\draw[thick] (14.8, 4.95) -- (14.8, 3.06);
+\draw[thick] (14.64, 2.90) arc[start angle=180, end angle=360, radius=0.16];
+\draw[thick] (14.8, 2.74) -- (14.8, 1.05);
+\draw[thick, fill=white] (14.8, 2.86) circle (0.11);
+\node[right, font=\scriptsize, fill=white, inner sep=1pt] at (15.1, 2.88) {\texttt{IGateway / IObserver / IAppLogger}};
+
+\draw[-{Stealth[length=6pt]}, thick] (sqlDal.south) -- node[right, font=\scriptsize, fill=white, inner sep=1pt]{ADO.NET / SQL} (db.north);
+\draw[-{Stealth[length=6pt]}, thick] (xmlDal.south) -- node[right, font=\scriptsize, fill=white, inner sep=1pt]{XDocument I/O} (xml.north);
+\draw[-{Stealth[length=6pt]}, thick] (gwDal.south) -- node[right, font=\scriptsize, fill=white, inner sep=1pt]{File Append} (log.north);
+
+\node[draw=black!60, fill=white, font=\scriptsize, anchor=west] at (-0.6, -5.2) {
+    \textbf{Legenda (UML 2.x):} \quad
+    \tikz[baseline=-0.5ex]{\draw[thick] (0,0) -- (0.35,0); \draw[thick, fill=white] (0.45,0) circle (0.1);} Poskytované rozhraní (Provided) \quad
+    \tikz[baseline=-0.5ex]{\draw[thick] (0,0) -- (0.25,0); \draw[thick] (0.4,0.12) arc[start angle=90, end angle=270, radius=0.12];} Požadované rozhraní (Required)
+};
+\end{tikzpicture}
+}
+\caption{Diagram komponent systému BikeShare (UML 2.x)}
+\end{figure}
+
+\clearpage
+\subsection{Fyzické rozložení – Deployment diagram (UML)}
+\begin{figure}[htbp]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[font=\scriptsize, >=Stealth]
+    \draw[thick, fill=blue!4] (0,0.4) rectangle (4.6,4.2);
+    \draw[thick, fill=blue!8] (0,4.2) -- (0.35,4.55) -- (4.95,4.55) -- (4.6,4.2) -- cycle;
+    \draw[thick, fill=blue!10] (4.6,0.4) -- (4.95,0.75) -- (4.95,4.55) -- (4.6,4.2) -- cycle;
+    \node[align=center] at (2.3,3.65) {<<device>>\\\textbf{Klientský prohlížeč}};
+    \draw[thick, fill=white] (0.35,0.75) rectangle (4.25,2.95);
+    \node[align=center] at (2.3,2.45) {<<execution environment>>\\\textbf{Chrome / Edge}};
+    \node[draw, fill=gray!10, minimum width=3.3cm, minimum height=0.85cm, align=center] at (2.3,1.4) {<<artifact>>\\HTML/CSS klientské UI};
+
+    \draw[thick, fill=orange!4] (8.2,-1.2) rectangle (18.8,5.0);
+    \draw[thick, fill=orange!8] (8.2,5.0) -- (8.55,5.35) -- (19.15,5.35) -- (18.8,5.0) -- cycle;
+    \draw[thick, fill=orange!10] (18.8,-1.2) -- (19.15,-0.85) -- (19.15,5.35) -- (18.8,5.0) -- cycle;
+    \node[align=center] at (13.5,4.45) {<<device>>\\\textbf{Aplikační stanice / Server (Windows 11, .NET 10)}};
+
+    \draw[thick, fill=white] (8.6,1.65) rectangle (13.2,3.8);
+    \node[align=center] at (10.9,3.3) {<<execution environment>>\\\textbf{ASP.NET Core Kestrel}};
+    \node[draw, fill=blue!8, minimum width=3.9cm, minimum height=0.95cm, align=center] at (10.9,2.3) {<<artifact>>\\\texttt{BikeShare.Web.dll}\\+ \texttt{Domain/Data.dll}};
+
+    \draw[thick, fill=white] (13.8,1.65) rectangle (18.4,3.8);
+    \node[align=center] at (16.1,3.3) {<<execution environment>>\\\textbf{.NET 10 Desktop Runtime}};
+    \node[draw, fill=purple!8, minimum width=3.9cm, minimum height=0.95cm, align=center] at (16.1,2.3) {<<artifact>>\\\texttt{BikeShare.WinForms.exe}\\+ \texttt{Domain/Data.dll}};
+
+    \draw[thick, fill=green!6] (8.6,-0.85) rectangle (18.4,0.85);
+    \node[align=center] at (13.5,0.45) {<<execution environment>> \textbf{Souborový systém (\texttt{/data}, Mutex + WAL)}};
+    \node[draw, fill=orange!12, minimum width=2.8cm, minimum height=0.55cm] at (10.25,-0.25) {\texttt{bikeshare.db} (SQLite)};
+    \node[draw, fill=green!14, minimum width=2.7cm, minimum height=0.55cm] at (13.5,-0.25) {\texttt{katalog.xml} (XML)};
+    \node[draw, fill=gray!12, minimum width=2.7cm, minimum height=0.55cm] at (16.75,-0.25) {\texttt{bikeshare.log}};
+
+    \draw[thick] (4.95,2.3) -- node[above, align=center]{HTTP / HTTPS\\(HTML POST/GET)} (8.2,2.3);
+    \draw[thick] (10.9,1.65) -- node[left, fill=orange!4, inner sep=1pt]{ADO.NET / XML} (10.9,0.85);
+    \draw[thick] (16.1,1.65) -- node[right, fill=orange!4, inner sep=1pt]{ADO.NET / XML} (16.1,0.85);
+\end{tikzpicture}
+}
+\caption{Deployment diagram systému BikeShare}
+\end{figure}
+
+\end{document}

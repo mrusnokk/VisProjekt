@@ -1,0 +1,14 @@
+[2026-11-30 14:06:53 UTC] [INFO] [AuthService.Prihlasit] Úspěšné přihlášení zaměstnance dispecer@bikeshare.cz (Dispecer).
+[2026-11-30 14:07:04 UTC] [INFO] [AuthService.Prihlasit] Úspěšné přihlášení zákazníka zakaznik@bikeshare.cz.
+[2026-11-30 14:09:36 UTC] [INFO] [AuthService.Prihlasit] Úspěšné přihlášení zaměstnance dispecer@bikeshare.cz (Dispecer).
+[2026-11-30 14:09:42 UTC] [INFO] [AuthService.Prihlasit] Úspěšné přihlášení zákazníka zakaznik@bikeshare.cz.
+[2026-11-30 14:09:56 UTC] [INFO] [AuthService.Prihlasit] Úspěšné přihlášení zákazníka zakaznik@bikeshare.cz.
+[2026-11-30 14:10:31 UTC] [INFO] [DispatchDefectObserver] [NOTIFIKACE DISPEČINKU] Kolo B-001 vyřazeno (úkol #6): Nefunkční brzdy – nahlásil zakaznik@bikeshare.cz.
+[2026-11-30 14:15:28 UTC] [INFO] [AuthService.Prihlasit] Úspěšné přihlášení zaměstnance manager@bikeshare.cz (Management).
+[2026-11-30 14:15:56 UTC] [INFO] [AuthService.Prihlasit] Úspěšné přihlášení zákazníka zakaznik@bikeshare.cz.
+[2026-11-30 14:32:28 UTC] [INFO] [AuthService.Prihlasit] Úspěšné přihlášení zákazníka zakaznik@bikeshare.cz.
+[2026-12-03 14:12:00 UTC] [INFO] [AuthService.Prihlasit] Úspěšné přihlášení zákazníka zakaznik@bikeshare.cz.
+[2026-12-03 14:13:03 UTC] [INFO] [AuthService.Prihlasit] Úspěšné přihlášení zaměstnance dispecer@bikeshare.cz (Dispecer).
+[2026-12-03 14:22:01 UTC] [INFO] [AuthService.Prihlasit] Úspěšné přihlášení zákazníka zakaznik@bikeshare.cz.
+[2026-12-03 15:58:24 UTC] [INFO] [AuthService.Prihlasit] Úspěšné přihlášení zaměstnance manager@bikeshare.cz (Management).
+[2026-12-03 15:58:41 UTC] [INFO] [AuthService.Prihlasit] Úspěšné přihlášení zaměstnance dispecer@bikeshare.cz (Dispecer).
